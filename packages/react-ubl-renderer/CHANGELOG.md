@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+### Changed
+
+- **Redesigned layout and stylesheet.** The invoice no longer draws its own white card: it paints no background, inherits the host's font and text colour, and derives muted text, rules and tints from `currentColor`, so it reads correctly in dark hosts. Layout follows the invoice's own width through a container query instead of a 720px viewport media query; in narrow containers the header stacks, totals come before payment details and line items render as text blocks, and in wide ones the line table scrolls within itself instead of spilling out of the card. Customise through the `--ubl-*` custom properties documented in the README.
+- **BREAKING: markup and class names changed** for anyone styling or querying the output: `.ubl-badge`, `.ubl-meta`, `.ubl-box`, `.ubl-party-row`, `.ubl-party-fields`, `.ubl-pm-*`, `.ubl-section-label` and the `<hr>` dividers are gone; the document type is `.ubl-doc-type`, label/value lists are `dl.ubl-fields` of `.ubl-field`, the header facts are `dl.ubl-facts`, and grand-total rows carry `.ubl-grand`.
+- **Content.** The header headlines the amount due (or the total) and lists only stated dates and references; the `#` line column is gone; the discount column appears only when a line has a discount; count-like unit codes (`C62`, `EA`, `H87`) are not printed; quantities are locale-formatted; VAT rows read "VAT 21%"; IBANs are grouped in fours; party headings are "From" / "To" and "Endpoint" is labelled "Peppol ID"; the currency row is dropped (amounts carry it).
+- **Standalone HTML** (`renderUblInvoiceHtml`) uses a plain page that follows the reader's light or dark preference instead of a gradient backdrop.
+
 ## 0.4.0
 
 ### Changed

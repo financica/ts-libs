@@ -80,6 +80,40 @@ field is an absent key (no `""`/`0` placeholders), parties carry
 the VAT breakdown lives in `taxTotal.subtotals`. Stored parses from older
 versions of the parser need migrating before they are passed in.
 
+## Styling
+
+The stylesheet is scoped under `.ubl-invoice` and is built to sit inside a host
+app rather than on top of it:
+
+- **It paints no background and inherits the host's font and text colour.**
+  Secondary text, rules and tints are mixed from `currentColor`, so the invoice
+  reads correctly on light and dark surfaces with no theme switch to wire up.
+  Put it inside whatever frame (card, drawer, page) your app already uses.
+- **It responds to its own width, not the viewport.** The root is a size
+  container: below 36rem the header stacks, totals move above payment details
+  and each line item becomes a short text block, so it holds up in side panels
+  and on phones alike. Above that, the line table scrolls inside itself rather
+  than overflowing if a host squeezes it.
+- **Columns appear only when the document uses them.** The discount column is
+  shown only if a line carries a discount, and the header lists only the dates
+  and references the document states.
+
+Override these custom properties on `.ubl-invoice` (or an ancestor rule that
+targets it) to adjust it:
+
+| Property          | Default                                              |
+| ----------------- | ---------------------------------------------------- |
+| `--ubl-ink`       | inherited text colour                                |
+| `--ubl-muted`     | `color-mix(in oklab, currentColor 66%, transparent)` |
+| `--ubl-line`      | `color-mix(in oklab, currentColor 14%, transparent)` |
+| `--ubl-tint`      | `color-mix(in oklab, currentColor 5%, transparent)`  |
+| `--ubl-font`      | inherited font family                                |
+| `--ubl-font-size` | `0.875rem`; every other size scales from it          |
+| `--ubl-mono`      | system monospace stack (IBAN, BIC, reference)        |
+
+`renderUblInvoiceHtml` wraps the invoice in a page that follows the reader's
+light or dark preference (`color-scheme: light dark`).
+
 ## License
 
 MIT

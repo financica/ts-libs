@@ -1,9 +1,14 @@
 /**
  * Styles for {@link UblInvoice}, scoped entirely under the `.ubl-invoice` root
- * class so they neither leak into nor inherit from a host application's CSS.
- * Every element we render has an explicit rule, so a host reset (e.g. Tailwind
- * preflight, which zeroes heading/table margins via low-specificity selectors)
- * cannot strip our layout.
+ * class so they neither leak into nor inherit layout from a host application's
+ * CSS. Every element we render has an explicit rule, so a host reset (e.g.
+ * Tailwind preflight) cannot strip our layout.
+ *
+ * The invoice paints no background and takes its ink from the host's text
+ * colour: secondary text, rules and tints are `color-mix`es of `currentColor`,
+ * so it reads correctly on any light or dark surface without theme detection.
+ * Layout responds to the width of the invoice itself (container queries), not
+ * the viewport, so it holds up in drawers and side panels.
  *
  * Shipped three ways from this single source: exported as a string, written to
  * `dist/styles.css` for `import "@financica/react-ubl-renderer/styles.css"`, and
@@ -11,205 +16,248 @@
  */
 export const ublInvoiceCss = `
 .ubl-invoice {
-	--ubl-card: #ffffff;
-	--ubl-ink: #0f172a;
-	--ubl-muted: #475569;
-	--ubl-line: #dbe3ef;
-	--ubl-brand: #0b5fff;
+	--ubl-muted: color-mix(in oklab, currentColor 66%, transparent);
+	--ubl-line: color-mix(in oklab, currentColor 14%, transparent);
+	--ubl-tint: color-mix(in oklab, currentColor 5%, transparent);
+	--ubl-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+	container: ubl-invoice / inline-size;
 	box-sizing: border-box;
-	max-width: 1000px;
-	margin: 0 auto;
-	padding: 28px;
-	background: var(--ubl-card);
-	border: 1px solid var(--ubl-line);
-	border-radius: 16px;
-	box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-	color: var(--ubl-ink);
-	font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
-	font-size: 14px;
-	line-height: 1.4;
-	text-align: left;
+	color: var(--ubl-ink, inherit);
+	font-family: var(--ubl-font, inherit);
+	font-size: var(--ubl-font-size, 0.875rem);
+	line-height: 1.5;
+	text-align: start;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: break-word;
 }
 .ubl-invoice *,
 .ubl-invoice *::before,
 .ubl-invoice *::after { box-sizing: border-box; }
+.ubl-invoice :is(p, h1, h2, dl, dd) { margin: 0; padding: 0; }
+.ubl-invoice :is(h1, h2) { font: inherit; letter-spacing: normal; }
+
+.ubl-invoice .ubl-label,
+.ubl-invoice .ubl-field dt,
+.ubl-invoice th {
+	font-size: 0.8571em;
+	font-weight: 500;
+	color: var(--ubl-muted);
+	text-transform: none;
+	letter-spacing: normal;
+}
+.ubl-invoice .ubl-label { margin-bottom: 0.5rem; }
+.ubl-invoice .ubl-muted { color: var(--ubl-muted); }
+
+/* Header: what this is, and how much. */
 .ubl-invoice .ubl-header {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
-	align-items: flex-start;
-	gap: 24px;
-	margin-bottom: 20px;
+	align-items: flex-end;
+	gap: 1rem 2.5rem;
+}
+.ubl-invoice .ubl-title { min-width: 0; }
+.ubl-invoice .ubl-doc-type {
+	font-size: 1em;
+	font-weight: 500;
+	color: var(--ubl-muted);
 }
 .ubl-invoice h1 {
-	margin: 0 0 8px 0;
-	font-size: 30px;
-	font-weight: 700;
-	line-height: 1.1;
-	letter-spacing: -0.02em;
-	color: var(--ubl-ink);
+	font-size: 1.5em;
+	font-weight: 600;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
-.ubl-invoice .ubl-badge {
-	display: inline-block;
-	padding: 6px 10px;
-	background: #edf3ff;
-	color: #1d4ed8;
-	border-radius: 999px;
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-	text-transform: uppercase;
+.ubl-invoice .ubl-headline { text-align: end; }
+.ubl-invoice .ubl-headline .ubl-label { margin-bottom: 0; }
+.ubl-invoice .ubl-headline-amount {
+	font-size: 1.5em;
+	font-weight: 600;
+	line-height: 1.25;
+	white-space: nowrap;
 }
-.ubl-invoice .ubl-meta {
+
+/* Key dates and references. */
+.ubl-invoice .ubl-facts {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 8px 18px;
-	font-size: 14px;
-	color: var(--ubl-muted);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+	gap: 0.75rem 1.5rem;
+	margin-top: 1.5rem;
 }
-.ubl-invoice .ubl-meta strong { color: var(--ubl-ink); font-weight: 600; }
-.ubl-invoice .ubl-meta .ubl-full { grid-column: 1 / -1; }
+.ubl-invoice .ubl-facts .ubl-field { display: block; }
+.ubl-invoice .ubl-facts dd { font-weight: 500; }
+.ubl-invoice .ubl-facts .ubl-field-wide { grid-column: 1 / -1; }
+.ubl-invoice .ubl-facts .ubl-field-wide dd { font-weight: 400; max-width: 70ch; }
+
+.ubl-invoice .ubl-reference {
+	margin-top: 1.25rem;
+	padding: 0.625rem 0.875rem;
+	border-radius: 0.5rem;
+	background: var(--ubl-tint);
+}
+.ubl-invoice .ubl-reference strong { font-weight: 600; }
+
+/* Label/value lists (party details, payment). */
+.ubl-invoice .ubl-fields {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.25rem 1rem;
+}
+.ubl-invoice .ubl-fields .ubl-field { display: contents; }
+.ubl-invoice .ubl-fields dt { line-height: 1.75; }
+.ubl-invoice .ubl-field dd { overflow-wrap: anywhere; }
+.ubl-invoice code {
+	font-family: var(--ubl-mono);
+	font-size: 0.9286em;
+	background: none;
+	padding: 0;
+}
+
+/* Seller and buyer. */
 .ubl-invoice .ubl-parties {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 16px;
-	margin: 22px 0;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: 1.75rem 2.5rem;
+	margin-top: 1.75rem;
+	padding-top: 1.75rem;
+	border-top: 1px solid var(--ubl-line);
 }
-.ubl-invoice .ubl-box {
-	padding: 14px;
-	border: 1px solid var(--ubl-line);
-	border-radius: 12px;
-	background: #fbfdff;
-}
-.ubl-invoice .ubl-box h2 {
-	margin: 0 0 8px 0;
-	font-size: 13px;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--ubl-muted);
-}
+.ubl-invoice .ubl-party { min-width: 0; }
 .ubl-invoice .ubl-party-name {
-	font-size: 15px;
+	font-size: 1.0714em;
 	font-weight: 600;
-	margin-bottom: 8px;
+	line-height: 1.35;
 }
-.ubl-invoice .ubl-party-address {
-	font-size: 13px;
-	line-height: 1.45;
-	color: var(--ubl-ink);
-	margin-bottom: 10px;
+.ubl-invoice .ubl-party-address { margin: 0.25rem 0 0.875rem; }
+
+/* Line items. Scrolls inside itself if a host squeezes it below its minimum. */
+.ubl-invoice .ubl-lines {
+	margin-top: 2rem;
+	overflow-x: auto;
 }
-.ubl-invoice .ubl-party-empty { color: var(--ubl-muted); }
-.ubl-invoice .ubl-party-fields { margin: 0; }
-.ubl-invoice .ubl-party-row {
-	display: grid;
-	grid-template-columns: 108px 1fr;
-	gap: 8px;
-	font-size: 12px;
-	padding: 2px 0;
+.ubl-invoice table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	border-spacing: 0;
+	font-size: 1em;
 }
-.ubl-invoice .ubl-party-row dt { color: var(--ubl-muted); }
-.ubl-invoice .ubl-party-row dd { margin: 0; color: var(--ubl-ink); overflow-wrap: anywhere; }
-.ubl-invoice .ubl-reference {
-	margin: 0 0 16px 0;
-	padding: 12px 14px;
-	border-left: 4px solid var(--ubl-brand);
-	background: #f0f5ff;
-	border-radius: 6px;
-	font-size: 14px;
-}
-.ubl-invoice table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.ubl-invoice tr { border-bottom: 1px solid var(--ubl-line); }
 .ubl-invoice th,
 .ubl-invoice td {
-	border-bottom: 1px solid var(--ubl-line);
-	padding: 10px 8px;
-	font-size: 13px;
-	text-align: left;
+	padding: 0.625rem 0 0.625rem 1.25rem;
+	border: 0;
+	background: none;
+	text-align: start;
 	vertical-align: top;
 }
-.ubl-invoice th {
+.ubl-invoice th { padding-top: 0; padding-bottom: 0.5rem; }
+.ubl-invoice :is(th, td):first-child { padding-left: 0; }
+.ubl-invoice .ubl-num { text-align: end; white-space: nowrap; }
+.ubl-invoice .ubl-line-item { width: 100%; min-width: 12rem; }
+.ubl-invoice .ubl-line-name { font-weight: 500; }
+.ubl-invoice .ubl-line-detail {
+	display: block;
 	color: var(--ubl-muted);
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.03em;
-	font-size: 11px;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
 }
-.ubl-invoice .ubl-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ubl-invoice .ubl-totals {
-	margin-top: 16px;
-	margin-left: auto;
-	width: min(400px, 100%);
-	border: 1px solid var(--ubl-line);
-	border-radius: 12px;
-	padding: 10px 14px;
-	background: #fcfdff;
+.ubl-invoice .ubl-unit { color: var(--ubl-muted); }
+.ubl-invoice .ubl-sub {
+	display: block;
+	font-size: 0.8571em;
+	color: var(--ubl-muted);
 }
+.ubl-invoice .ubl-line-amount { font-weight: 500; }
+.ubl-invoice .ubl-empty { color: var(--ubl-muted); text-align: center; }
+
+/* Totals beside payment details; totals come first when stacked. */
+.ubl-invoice .ubl-summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+	grid-template-areas: "aside totals";
+	gap: 2rem 3rem;
+	margin-top: 1.25rem;
+}
+.ubl-invoice .ubl-totals { grid-area: totals; }
+.ubl-invoice .ubl-aside {
+	grid-area: aside;
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	min-width: 0;
+	padding-top: 0.25rem;
+}
+.ubl-invoice .ubl-aside:empty { display: none; }
 .ubl-invoice .ubl-totals-row {
 	display: flex;
 	justify-content: space-between;
 	align-items: baseline;
-	gap: 12px;
-	padding: 6px 0;
-	font-size: 14px;
+	gap: 1rem;
+	padding: 0.25rem 0;
 }
-.ubl-invoice .ubl-totals-row strong { font-size: 17px; font-weight: 700; }
-.ubl-invoice .ubl-totals-divider { border: none; border-top: 1px solid var(--ubl-line); margin: 4px 0; }
-.ubl-invoice .ubl-tax-label { flex: 1; }
-.ubl-invoice .ubl-muted { color: var(--ubl-muted); font-size: 11px; }
-.ubl-invoice .ubl-exemption-note {
-	display: block;
-	font-size: 11px;
-	color: var(--ubl-muted);
-	font-style: italic;
-}
-.ubl-invoice .ubl-section-label {
-	font-size: 13px;
+.ubl-invoice .ubl-totals-row > :last-child { white-space: nowrap; }
+.ubl-invoice .ubl-tax-label { min-width: 0; }
+.ubl-invoice .ubl-exemption-note { font-style: italic; }
+.ubl-invoice .ubl-grand {
+	margin-top: 0.375rem;
+	padding-top: 0.625rem;
+	border-top: 1px solid var(--ubl-line);
+	font-size: 1.1429em;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--ubl-muted);
-	margin: 0 0 10px 0;
 }
-.ubl-invoice .ubl-payment {
-	margin-top: 20px;
-	padding: 16px;
-	border: 1px solid var(--ubl-line);
-	border-radius: 12px;
-	background: #fbfdff;
-}
-.ubl-invoice .ubl-pm-grid { display: flex; flex-wrap: wrap; gap: 12px; }
-.ubl-invoice .ubl-pm-entry { flex: 1; min-width: 200px; font-size: 13px; }
-.ubl-invoice .ubl-pm-name { font-weight: 600; margin-bottom: 6px; }
-.ubl-invoice .ubl-pm-row { display: flex; gap: 8px; padding: 2px 0; align-items: baseline; }
-.ubl-invoice .ubl-pm-row span {
-	color: var(--ubl-muted);
-	font-size: 11px;
-	min-width: 64px;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	padding-top: 1px;
-}
-.ubl-invoice .ubl-pm-row code {
-	font-family: "Consolas", "Menlo", monospace;
-	font-size: 12px;
-	background: #f1f5f9;
-	padding: 1px 5px;
-	border-radius: 4px;
-	letter-spacing: 0.03em;
-	overflow-wrap: anywhere;
-}
-.ubl-invoice .ubl-note {
-	margin-top: 18px;
-	font-size: 14px;
-	color: var(--ubl-ink);
+.ubl-invoice .ubl-grand + .ubl-totals-row:not(.ubl-grand) { margin-top: 0.25rem; }
+
+.ubl-invoice .ubl-note p {
+	max-width: 70ch;
 	white-space: pre-wrap;
+	text-wrap: pretty;
 }
-@media (max-width: 720px) {
-	.ubl-invoice { padding: 16px; border-radius: 12px; }
-	.ubl-invoice .ubl-header,
-	.ubl-invoice .ubl-parties { grid-template-columns: 1fr; display: grid; }
+
+/* Narrow containers: stack the header and turn line rows into cards of text. */
+@container ubl-invoice (max-width: 36rem) {
+	.ubl-invoice .ubl-header { display: block; }
+	.ubl-invoice .ubl-headline { margin-top: 0.75rem; text-align: start; }
+	.ubl-invoice .ubl-summary {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "totals" "aside";
+	}
+	.ubl-invoice .ubl-lines { overflow-x: visible; }
+	.ubl-invoice thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.ubl-invoice :is(table, tbody) { display: block; }
+	.ubl-invoice tbody tr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.125rem 1rem;
+		padding: 0.75rem 0;
+	}
+	.ubl-invoice tbody td { padding: 0; }
+	.ubl-invoice .ubl-line-item { flex-basis: 100%; min-width: 0; margin-bottom: 0.25rem; }
+	.ubl-invoice .ubl-empty { flex-basis: 100%; }
+	.ubl-invoice tbody td[data-label]:empty { display: none; }
+	.ubl-invoice tbody td[data-label]::before {
+		content: attr(data-label) " ";
+		color: var(--ubl-muted);
+	}
+	.ubl-invoice tbody .ubl-sub { display: inline; margin-left: 0.25rem; font-size: 1em; }
+	.ubl-invoice tbody .ubl-sub::before { content: "("; }
+	.ubl-invoice tbody .ubl-sub::after { content: ")"; }
+	.ubl-invoice .ubl-line-amount { margin-left: auto; }
 }
+
 @media print {
-	.ubl-invoice { box-shadow: none; border: none; max-width: none; padding: 0; }
+	.ubl-invoice .ubl-lines { overflow: visible; }
+	.ubl-invoice tr,
+	.ubl-invoice .ubl-totals,
+	.ubl-invoice .ubl-party { break-inside: avoid; }
 }
 `;

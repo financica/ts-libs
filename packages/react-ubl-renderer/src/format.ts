@@ -32,3 +32,13 @@ export const formatDate = (value: string | null | undefined): string => {
 
 export const formatPercent = (value: number): string =>
 	`${value.toFixed(2).replace(/\.?0+$/, "")}%`;
+
+export const formatQuantity = (value: number, locale: string): string =>
+	new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(value);
+
+/** Group an IBAN in fours, as printed on paper; banks accept the spaces. */
+export const formatIban = (iban: string): string =>
+	iban
+		.replace(/\s+/g, "")
+		.replace(/(.{4})(?=.)/g, "$1 ")
+		.toUpperCase();

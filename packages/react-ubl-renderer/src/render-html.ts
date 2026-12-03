@@ -16,14 +16,19 @@ export type RenderUblInvoiceHtmlOptions = {
 const escapeHtml = (value: string): string =>
 	value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// Page chrome for the standalone document. The invoice itself is fully styled
-// by ublInvoiceCss; this only paints the surrounding page.
+// Page chrome for the standalone document. The invoice takes its colours from
+// the page, so the page follows the reader's light or dark preference.
 const PAGE_CSS = `
+:root { color-scheme: light dark; }
 body {
 	margin: 0;
-	padding: 24px;
-	background: radial-gradient(1200px 400px at 15% -10%, #e7efff, transparent), #f6f8fb;
+	padding: clamp(1.25rem, 5vw, 3.5rem);
+	background: Canvas;
+	color: CanvasText;
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+body > .ubl-invoice { max-width: 56rem; margin-inline: auto; }
+@media print { body { padding: 0; } }
 `;
 
 /**

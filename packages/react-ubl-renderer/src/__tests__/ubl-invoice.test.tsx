@@ -9,7 +9,7 @@ import {
 import { DOMParser } from "@xmldom/xmldom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMoney, formatPercent } from "../format";
+import { formatDate, formatIban, formatMoney, formatPercent } from "../format";
 import { renderUblInvoiceHtml } from "../render-html";
 import { ublInvoiceCss } from "../styles";
 import { UblInvoice } from "../ubl-invoice";
@@ -122,7 +122,7 @@ describe("UblInvoice", () => {
 
 		// Payment section carries the IBAN.
 		expect(Array.from(root.getElementsByTagName("code")).map(text)).toContain(
-			"BE10000123456789",
+			"BE10 0001 2345 6789",
 		);
 	});
 
@@ -139,7 +139,7 @@ describe("UblInvoice", () => {
 			}),
 		);
 
-		expect(text(byClass(root, "ubl-badge")[0])).toBe("Credit Note");
+		expect(text(byClass(root, "ubl-doc-type")[0])).toBe("Credit note");
 		const reference = text(byClass(root, "ubl-reference")[0]);
 		expect(reference).toContain("INV-ORIG-9001");
 		expect(reference).toContain(formatDate("2026-01-26"));
@@ -178,15 +178,57 @@ describe("UblInvoice", () => {
 		const cells = Array.from(
 			root.getElementsByTagName("tbody")[0]!.getElementsByTagName("td"),
 		).map(text);
-		expect(cells[3]).toBe(`${formatMoney("EUR", 67.14, LOCALE)} per 14`);
-		expect(cells[4]).toContain(formatPercent(21));
+		expect(cells[2]).toBe(`${formatMoney("EUR", 67.14, LOCALE)} per 14`);
+		expect(cells[3]).toContain(formatPercent(21));
 		// A base quantity of 1 (or absent) adds nothing.
 		const plain = Array.from(
 			parse(render(baseInvoice))
 				.getElementsByTagName("tbody")[0]!
 				.getElementsByTagName("td"),
 		).map(text);
-		expect(plain[3]).toBe(formatMoney("EUR", 50, LOCALE));
+		expect(plain[2]).toBe(formatMoney("EUR", 50, LOCALE));
+	});
+
+	it("shows a discount column only when a line carries a discount", () => {
+		const headers = (invoice: UblInvoiceData) =>
+			Array.from(parse(render(invoice)).getElementsByTagName("th")).map(text);
+		expect(headers(baseInvoice)).not.toContain("Discount");
+		const discounted = headers({
+			...baseInvoice,
+			lines: [{ ...baseInvoice.lines[0]!, discountAmount: 5 }],
+		});
+		expect(discounted).toContain("Discount");
+	});
+
+	it("lists only the dates and references the document states", () => {
+		const { dueDate: _dueDate, ...noDue } = baseInvoice;
+		const terms = (invoice: UblInvoiceData) =>
+			Array.from(
+				byClass(parse(render(invoice)), "ubl-facts")[0]!.getElementsByTagName(
+					"dt",
+				),
+			).map(text);
+		expect(terms(baseInvoice)).toEqual(["Issued", "Due"]);
+		expect(terms({ ...noDue, orderReference: "PO-7" })).toEqual([
+			"Issued",
+			"Order reference",
+		]);
+	});
+
+	it("headlines the amount due when it differs from the total", () => {
+		const headline = (invoice: UblInvoiceData) =>
+			text(byClass(parse(render(invoice)), "ubl-headline-amount")[0]);
+		expect(headline(baseInvoice)).toBe(formatMoney("EUR", 121, LOCALE));
+		expect(
+			headline({
+				...baseInvoice,
+				monetaryTotal: {
+					...baseInvoice.monetaryTotal,
+					prepaidAmount: 121,
+					payableAmount: 0,
+				},
+			}),
+		).toBe(formatMoney("EUR", 0, LOCALE));
 	});
 
 	it("escapes untrusted text fields", () => {
@@ -275,7 +317,7 @@ describe("UblInvoice totals", () => {
 			}),
 		);
 		const label = byClass(root, "ubl-tax-label")[0]!;
-		expect(text(label)).toContain("Reverse charge (0%)");
+		expect(text(label)).toContain("Reverse charge 0%");
 		expect(text(byClass(root, "ubl-exemption-note")[0])).toBe(
 			"Reverse charge art. 196",
 		);
@@ -377,7 +419,7 @@ describe("UblInvoice xml input", () => {
 		const row = root
 			.getElementsByTagName("tbody")[0]!
 			.getElementsByTagName("tr")[0]!;
-		expect(text(row.getElementsByTagName("td")[1])).toBe("Line item");
+		expect(text(row.getElementsByTagName("td")[0])).toBe("Line item");
 		expect(text(root)).not.toContain("undefined");
 	});
 });
@@ -436,6 +478,14 @@ describe("format helpers", () => {
 		[12.345, "12.35%"],
 	])("formatPercent(%s) → %s", (input, expected) => {
 		expect(formatPercent(input)).toBe(expected);
+	});
+
+	it.each([
+		["BE10000123456789", "BE10 0001 2345 6789"],
+		["be10 0001 2345 6789", "BE10 0001 2345 6789"],
+		["NL91ABNA0417164300", "NL91 ABNA 0417 1643 00"],
+	])("formatIban(%j) → %j", (input, expected) => {
+		expect(formatIban(input)).toBe(expected);
 	});
 
 	it("falls back to a plain `amount CODE` when the currency code is invalid", () => {
