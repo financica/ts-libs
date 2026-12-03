@@ -209,6 +209,12 @@ export const ublInvoiceCss = `
 }
 .ubl-invoice .ubl-grand + .ubl-totals-row:not(.ubl-grand) { margin-top: 0.25rem; }
 
+.ubl-invoice .ubl-payment .ubl-fields + .ubl-fields {
+	margin-top: 0.75rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--ubl-line);
+}
+
 .ubl-invoice .ubl-note p {
 	max-width: 70ch;
 	white-space: pre-wrap;

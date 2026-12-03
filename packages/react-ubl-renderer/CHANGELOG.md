@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+### Fixed
+
+- Several payment accounts are separated by a rule instead of running together.
+
 ## 0.5.0
 
 ### Changed
