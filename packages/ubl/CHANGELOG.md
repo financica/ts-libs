@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+### Removed
+
+- **The flat extraction DTO.** `normalizeUblResponse`, `parseUblInvoiceDocument`, `InvoiceExtractionDTO`, `normalizeCurrency` and `parseDate` are gone. The DTO flattened a parsed invoice into an in-house shape and dropped most of what `parseUblInvoice` reads (the VAT category per line, the BG-23 breakdown, the BT-83 remittance information, allowances and charges). Read the `UblInvoice` from `parseUblInvoice` instead and map it to the shape you need; `decodeXmlBytes` stays for raw bytes.
+
 ## 0.19.5
 
 ### Fixed

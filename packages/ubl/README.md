@@ -4,7 +4,7 @@ TypeScript toolkit for [UBL (Universal Business Language)](https://www.oasis-ope
 
 The package is split into two entry points:
 
-- `@financica/ubl` — the parse side: read UBL XML into typed objects (`parseUblInvoice`, `normalizeUblResponse`, MLR parsing).
+- `@financica/ubl` — the parse side: read UBL XML into typed objects (`parseUblInvoice`, `decodeXmlBytes`, MLR parsing).
 - `@financica/ubl/build` — the build side: assemble a `UblInvoice` (the same model the parser produces) and serialize it to Peppol BIS Billing 3.0 XML.
 
 ## Installation
@@ -36,27 +36,12 @@ const invoice = parseUblInvoice(xml);
 
 Returns a typed `UblInvoice` object, or `null` if the XML is not a valid UBL Invoice/CreditNote.
 
-### Normalize to DTO
-
-```typescript
-import { normalizeUblResponse } from "@financica/ubl";
-
-const { extracted, rawPayload } = normalizeUblResponse(xml, "doc-123");
-// extracted.invoice.invoice_number => "INV-001"
-// extracted.invoice.supplier.name => "Acme BV"
-// extracted.line_items[0].tax_rate => 21
-```
-
 ### Parse from raw bytes
 
 ```typescript
-import { parseUblInvoiceDocument } from "@financica/ubl";
+import { decodeXmlBytes, parseUblInvoice } from "@financica/ubl";
 
-const result = parseUblInvoiceDocument({
-	bytes: new Uint8Array(buffer),
-	documentId: "doc-123",
-	mimeType: "application/xml",
-});
+const invoice = parseUblInvoice(decodeXmlBytes(new Uint8Array(buffer)));
 ```
 
 Handles UTF-8 BOM stripping automatically.

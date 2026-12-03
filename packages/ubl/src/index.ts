@@ -12,15 +12,8 @@ export {
 	PEPPOL_MLR_PROCESS_VALUE,
 	type PeppolMessageLevelResponse,
 } from "./mlr.js";
-export {
-	decodeXmlBytes,
-	normalizeCurrency,
-	normalizeUblResponse,
-	parseDate,
-	parseUblInvoiceDocument,
-} from "./normalize.js";
+export { decodeXmlBytes } from "./decode.js";
 export type {
-	InvoiceExtractionDTO,
 	UblAddress,
 	UblAllowanceCharge,
 	UblAttachment,
