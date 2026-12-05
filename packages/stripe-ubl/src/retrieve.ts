@@ -28,3 +28,34 @@ export const retrieveStripeInvoiceForUbl = (
 	stripe.invoices.retrieve(invoiceId, {
 		expand: [...STRIPE_INVOICE_UBL_EXPAND],
 	});
+
+/**
+ * The `expand` paths a Stripe credit note must be retrieved with for
+ * `buildUblCreditNoteFromStripeCreditNote`: its lines' tax rates (without
+ * them a line's VAT percentage is unknown), and the credited invoice with its
+ * customer, which carry the buyer party and the BT-25 reference. The
+ * invoice's own lines are never read, so one call suffices; Stripe's
+ * four-level expand limit would not reach their tax rates anyway.
+ */
+export const STRIPE_CREDIT_NOTE_UBL_EXPAND: readonly string[] = [
+	"invoice.customer",
+	"lines.data.taxes.tax_rate_details.tax_rate",
+];
+
+/**
+ * Retrieve a Stripe credit note with {@link STRIPE_CREDIT_NOTE_UBL_EXPAND},
+ * with the credited invoice beside it, ready to hand to
+ * `buildUblCreditNoteFromStripeCreditNote`.
+ */
+export const retrieveStripeCreditNoteForUbl = async (
+	stripe: Stripe,
+	creditNoteId: string,
+): Promise<{ creditNote: Stripe.CreditNote; invoice: Stripe.Invoice }> => {
+	const creditNote = await stripe.creditNotes.retrieve(creditNoteId, {
+		expand: [...STRIPE_CREDIT_NOTE_UBL_EXPAND],
+	});
+	if (typeof creditNote.invoice === "string") {
+		throw new Error(`Stripe did not expand the invoice of ${creditNoteId}`);
+	}
+	return { creditNote, invoice: creditNote.invoice };
+};

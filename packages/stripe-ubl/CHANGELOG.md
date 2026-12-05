@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 5.0.0
+
+### Added
+
+- **`retrieveStripeCreditNoteForUbl` and `STRIPE_CREDIT_NOTE_UBL_EXPAND`**, the credit-note counterparts of `retrieveStripeInvoiceForUbl`: one retrieve that expands the lines' tax rates and the credited invoice with its customer, returning `{ creditNote, invoice }` for `buildUblCreditNoteDocument`.
 
 ### Changed
 

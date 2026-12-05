@@ -82,15 +82,17 @@ const documentId = await scrada.sendOutboundDocument(scradaCompanyId, ubl, {
 Credit notes don't carry the customer party themselves — they reference the original invoice. Pass both; the parent invoice number is emitted as the `cac:BillingReference` (BT-25).
 
 ```ts
-import { buildUblCreditNoteFromStripeCreditNote } from "@financica/stripe-ubl";
+import {
+	buildUblCreditNoteFromStripeCreditNote,
+	retrieveStripeCreditNoteForUbl,
+} from "@financica/stripe-ubl";
 
-const creditNote = await stripe.creditNotes.retrieve(creditNoteId, {
-	expand: ["invoice.customer", "lines.data.taxes.tax_rate_details.tax_rate"],
-});
-const invoice =
-	typeof creditNote.invoice === "string"
-		? await stripe.invoices.retrieve(creditNote.invoice)
-		: creditNote.invoice;
+// One call: the credit note, its lines' tax rates and the credited invoice
+// with its customer (STRIPE_CREDIT_NOTE_UBL_EXPAND).
+const { creditNote, invoice } = await retrieveStripeCreditNoteForUbl(
+	stripe,
+	creditNoteId,
+);
 
 const ubl = buildUblCreditNoteFromStripeCreditNote({ creditNote, invoice, supplier });
 ```

@@ -17,7 +17,12 @@ export {
 export { buildCreditNoteLines, buildInvoiceLines } from "./lines";
 export { buildCustomerPartyFromStripeInvoice } from "./party";
 export { resolveInvoicePeriod, toUblPeriod } from "./period";
-export { retrieveStripeInvoiceForUbl, STRIPE_INVOICE_UBL_EXPAND } from "./retrieve";
+export {
+	retrieveStripeCreditNoteForUbl,
+	retrieveStripeInvoiceForUbl,
+	STRIPE_CREDIT_NOTE_UBL_EXPAND,
+	STRIPE_INVOICE_UBL_EXPAND,
+} from "./retrieve";
 export {
 	type ResolvePrepaidAmountParams,
 	resolveCreditNoteSettledCents,
