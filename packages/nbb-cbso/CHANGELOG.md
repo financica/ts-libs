@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+### Added
+
+- `NbbCbsoClient.listDailyDeposits` reads the NBB Daily Extracts reference ZIP for a publication date using an Extracts subscription key.
+
 ## 0.10.1
 
 ### Fixed

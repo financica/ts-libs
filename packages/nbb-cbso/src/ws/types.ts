@@ -50,3 +50,10 @@ export interface DepositReference {
 
 /** The representations of a deposit the Authentic Data Query product serves. */
 export type DepositFormat = "pdf" | "xbrl" | "json";
+
+/** Identifies a deposit in a Daily Extracts publication batch. */
+export interface DailyDepositReference {
+	referenceNumber: string;
+	enterpriseNumber: string;
+	fiscalYearEnd: string;
+}

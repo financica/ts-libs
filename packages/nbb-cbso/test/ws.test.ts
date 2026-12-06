@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { NbbCbsoApiError, NbbCbsoClient, NbbCbsoError } from "../src/ws/index.js";
 import type { FetchLike } from "../src/ws/index.js";
@@ -36,6 +37,84 @@ const clientFor = (
 	};
 	return { client: new NbbCbsoClient({ subscriptionKey: "key-1", fetch }), calls };
 };
+
+describe("NbbCbsoClient.listDailyDeposits", () => {
+	const batchDate = "2026-10-30";
+	const referenceNumber = "2026-00038566";
+	const archive = (body: string) =>
+		zipSync({
+			[`${referenceNumber}-reference.json`]: new TextEncoder().encode(body),
+			"readme.txt": new Uint8Array(),
+		});
+
+	it("reads the reference ZIP for the publication date", async () => {
+		const { client, calls } = clientFor(() =>
+			respond(
+				200,
+				archive(
+					JSON.stringify({
+						referenceNumber,
+						enterpriseNumber: "0766280697",
+						exerciseDates: {
+							startDate: "2025-01-01",
+							endDate: "2025-12-31",
+						},
+						depositDate: "2026-10-29",
+						depositType: "Correction",
+					}),
+				),
+			),
+		);
+
+		await expect(client.listDailyDeposits(batchDate)).resolves.toEqual([
+			{
+				referenceNumber,
+				enterpriseNumber: "0766280697",
+				fiscalYearEnd: "2025-12-31",
+			},
+		]);
+		expect(calls).toEqual([
+			{
+				url: `https://ws.cbso.nbb.be/extracts/batch/${batchDate}/references`,
+				headers: {
+					Accept: "application/x.zip+json",
+					"NBB-CBSO-Subscription-Key": "key-1",
+					"X-Request-Id": expect.stringMatching(/^[0-9a-f-]{36}$/),
+				},
+			},
+		]);
+	});
+
+	it("distinguishes a missing publication from a request failure", async () => {
+		const missing = clientFor(() => respond(404, "batch.zip.file.not.found"));
+		await expect(missing.client.listDailyDeposits(batchDate)).resolves.toBeNull();
+		const unauthorized = clientFor(() => respond(401, "unauthorized"));
+		await expect(
+			unauthorized.client.listDailyDeposits(batchDate),
+		).rejects.toMatchObject({
+			status: 401,
+		});
+	});
+
+	it("rejects malformed archives and reference records", async () => {
+		const brokenZip = clientFor(() => respond(200, "invalid zip"));
+		await expect(
+			brokenZip.client.listDailyDeposits(batchDate),
+		).rejects.toBeInstanceOf(NbbCbsoError);
+		const brokenRecord = clientFor(() => respond(200, archive("{}")));
+		await expect(
+			brokenRecord.client.listDailyDeposits(batchDate),
+		).rejects.toBeInstanceOf(NbbCbsoError);
+	});
+
+	it("rejects an invalid calendar date before requesting the batch", async () => {
+		const { client, calls } = clientFor(() => respond(404, ""));
+		await expect(client.listDailyDeposits("2026-02-29")).rejects.toBeInstanceOf(
+			NbbCbsoError,
+		);
+		expect(calls).toHaveLength(0);
+	});
+});
 
 describe("NbbCbsoClient.listDeposits", () => {
 	it("maps the live reference list, newest exercise first", async () => {

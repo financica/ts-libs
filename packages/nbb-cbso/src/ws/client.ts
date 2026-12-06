@@ -1,5 +1,11 @@
+import { unzipSync } from "fflate";
 import { NbbCbsoApiError, NbbCbsoError } from "../errors.js";
-import type { DepositAddress, DepositFormat, DepositReference } from "./types.js";
+import type {
+	DailyDepositReference,
+	DepositAddress,
+	DepositFormat,
+	DepositReference,
+} from "./types.js";
 
 /**
  * The subset of the WHATWG `fetch` contract this client relies on. The global
@@ -16,7 +22,7 @@ export type FetchLike = (
 }>;
 
 export interface NbbCbsoClientOptions {
-	/** Primary or secondary key of the "Authentic Data" subscription. */
+	/** Subscription key for the product being queried (Authentic Data or Extracts). */
 	subscriptionKey: string;
 	/** Default `https://ws.cbso.nbb.be` (UAT: `https://ws.uat2.cbso.nbb.be`). */
 	baseUrl?: string;
@@ -37,9 +43,8 @@ const ACCEPT: Record<DepositFormat, string> = {
 };
 
 /**
- * Client for the Central Balance Sheet Office's "Authentic Data Query" web
- * service: the filings a legal entity has deposited, and each filing's PDF,
- * XBRL or JSON representation.
+ * Client for the Central Balance Sheet Office's Authentic Data Query and
+ * Daily Extracts web services.
  *
  * A 404 is an answer, not a failure: a legal entity with no filing (or none
  * for the requested year) lists as `[]`, and a representation the NBB does not
@@ -66,6 +71,20 @@ export class NbbCbsoClient {
 		}
 		this.fetchImpl = resolvedFetch;
 		this.timeoutMs = options.timeoutMs ?? 30000;
+	}
+
+	/**
+	 * Deposits published on an ISO date (YYYY-MM-DD), using an Extracts
+	 * subscription key. A missing batch (HTTP 404) returns null.
+	 */
+	async listDailyDeposits(
+		publicationDate: string,
+	): Promise<DailyDepositReference[] | null> {
+		if (!isIsoDate(publicationDate)) {
+			throw new NbbCbsoError(`Invalid publication date "${publicationDate}"`);
+		}
+		const path = `/extracts/batch/${publicationDate}/references`;
+		return this.request(path, "application/x.zip+json", parseDailyDeposits);
 	}
 
 	/**
@@ -134,7 +153,20 @@ export class NbbCbsoClient {
 	}
 
 	/** One GET; resolves `null` on a 404, throws on any other non-2xx. */
-	private async request(path: string, accept: string) {
+	private request(
+		path: string,
+		accept: string,
+	): Promise<Awaited<ReturnType<FetchLike>> | null>;
+	private request<T>(
+		path: string,
+		accept: string,
+		readBody: (response: Awaited<ReturnType<FetchLike>>) => Promise<T>,
+	): Promise<T | null>;
+	private async request<T>(
+		path: string,
+		accept: string,
+		readBody?: (response: Awaited<ReturnType<FetchLike>>) => Promise<T>,
+	) {
 		const controller = this.timeoutMs > 0 ? new AbortController() : undefined;
 		const timer = controller
 			? setTimeout(() => controller.abort(), this.timeoutMs)
@@ -153,7 +185,7 @@ export class NbbCbsoClient {
 			if (!response.ok) {
 				throw new NbbCbsoApiError(response.status, await response.text(), path);
 			}
-			return response;
+			return readBody ? await readBody(response) : response;
 		} catch (error) {
 			if (error instanceof NbbCbsoError) throw error;
 			throw new NbbCbsoError(`CBSO web services request failed: ${path}`, {
@@ -164,6 +196,37 @@ export class NbbCbsoClient {
 		}
 	}
 }
+
+const isIsoDate = (value: string): boolean =>
+	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+	new Date(value).toJSON()?.slice(0, 10) === value;
+
+const parseDailyDeposits = async (
+	response: Awaited<ReturnType<FetchLike>>,
+): Promise<DailyDepositReference[]> => {
+	const bytes = new Uint8Array(await response.arrayBuffer());
+	const files = unzipSync(bytes, {
+		filter: ({ name }) => name.endsWith("-reference.json"),
+	});
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	return Object.entries(files).map(([name, content]) => {
+		const value = parseJson(decoder.decode(content));
+		if (!isRecord(value) || !isRecord(value["exerciseDates"])) {
+			throw new NbbCbsoError(`Invalid deposit reference in ${name}`);
+		}
+		const referenceNumber = required(value, "referenceNumber");
+		const enterpriseNumber = required(value, "enterpriseNumber");
+		const fiscalYearEnd = required(value["exerciseDates"], "endDate");
+		if (
+			!REFERENCE_RE.test(referenceNumber) ||
+			!ENTERPRISE_RE.test(enterpriseNumber) ||
+			!isIsoDate(fiscalYearEnd)
+		) {
+			throw new NbbCbsoError(`Invalid deposit reference in ${name}`);
+		}
+		return { referenceNumber, enterpriseNumber, fiscalYearEnd };
+	});
+};
 
 const normalizeEnterpriseNumber = (value: string): string => {
 	const digits = value.replace(/^BE/i, "").replace(/[\s.]/g, "");

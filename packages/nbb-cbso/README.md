@@ -124,7 +124,9 @@ const pdf = latest && (await nbb.getPdf(latest.referenceNumber));
 - **A 404 is an answer.** The service answers 404 both for an unknown enterprise and for a year without a filing, so either lists as `[]`. A representation the NBB does not hold is `null`: no XBRL or JSON for a PDF filing (model suffix `-p`, `pdfFiling: true`), no JSON before 4 April 2022, no document at all for filings before 1999.
 - Any other non-2xx throws `NbbCbsoApiError` (`status`, `details` = the body); a network failure or timeout throws `NbbCbsoError` with `cause`. Every request carries a fresh `X-Request-Id`, which the service requires (it answers 500 without one) and logs for support requests.
 
-Access is free but contractual: an order form to the NBB yields a client number, then a key per product from [developer.cbso.nbb.be](https://developer.cbso.nbb.be). A subscription covers one calendar year and is not renewed tacitly. The test environment is `https://ws.uat2.cbso.nbb.be` (`baseUrl`). The Daily Extracts and Archive products (bulk zips per publication date) are not covered.
+For Daily Extracts, create a client with the Extracts subscription key. Call `listDailyDeposits("2026-10-30")` with the publication date in `YYYY-MM-DD` format. Each result contains the deposit reference, enterprise number and exercise closing date. A missing batch returns `null`.
+
+Access is free but contractual: an order form to the NBB yields a client number, then a key per product from [developer.cbso.nbb.be](https://developer.cbso.nbb.be). A subscription covers one calendar year and is not renewed tacitly. The test environment is `https://ws.uat2.cbso.nbb.be` (`baseUrl`).
 
 ## Check coverage
 
