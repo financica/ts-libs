@@ -34,10 +34,11 @@ export interface XbrlInstance {
  * Contexts and units may be given as arrays or as id-keyed records; the built
  * document always holds records. Namespace declarations are optional: any
  * namespace a QName needs is declared automatically, and the ones given here
- * simply fix the prefix used for it.
+ * simply fix the prefix used for it. Only namespaces the document uses are
+ * declared, so a taxonomy's whole prefix map can be passed.
  */
 export interface XbrlInstanceInput {
-	/** Prefix-to-URI mappings to declare on the root element. */
+	/** Preferred prefixes, by URI; declared only where the document uses them. */
 	namespaces?: Record<string, string>;
 	/** Taxonomy schema references. At least one is required by XBRL 2.1. */
 	schemaRefs: XbrlSchemaRef[];
@@ -206,6 +207,13 @@ export interface XbrlItem {
 	decimals?: number | "INF" | undefined;
 	/** Text value, or null if xsi:nil="true". */
 	value: string | null;
+	/**
+	 * The value as a QName, for a QName-typed item such as an extensible
+	 * enumeration. {@link buildXbrlInstance} declares its namespace and writes
+	 * `value` with the prefix it resolves; the parser leaves it unset, having
+	 * no schema to say a value is one.
+	 */
+	valueQName?: XbrlQName | undefined;
 	/** True if the item is nil (xsi:nil="true"). */
 	isNil: boolean;
 }

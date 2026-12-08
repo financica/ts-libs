@@ -70,6 +70,41 @@ describe("buildXbrlInstance", () => {
 		expect(declared).toContain(NS_ISO4217);
 	});
 
+	it("declares only the namespaces the document uses, at the preferred prefixes", () => {
+		const doc = buildXbrlInstance({
+			...MINIMAL,
+			namespaces: { ex: NS_EX, dim: NS_DIM, unused: "http://example.com/unused" },
+		});
+		expect(doc.namespaces).toEqual({
+			ex: NS_EX,
+			xbrli: NS_XBRLI,
+			link: "http://www.xbrl.org/2003/linkbase",
+			xlink: "http://www.w3.org/1999/xlink",
+			iso4217: NS_ISO4217,
+		});
+	});
+
+	it("declares the namespace of a QName value, and writes it with its prefix", () => {
+		const doc = buildXbrlInstance({
+			...MINIMAL,
+			namespaces: { ex: NS_EX, dom: NS_DIM },
+			facts: [
+				...(MINIMAL.facts ?? []),
+				{
+					type: "item",
+					name: ex("Country"),
+					contextRef: "d1",
+					value: "",
+					valueQName: { namespace: NS_DIM, localName: "mBE" },
+					isNil: false,
+				},
+			],
+		});
+		expect(doc.namespaces["dom"]).toBe(NS_DIM);
+		expect(doc.facts[1]).toMatchObject({ value: "dom:mBE" });
+		expect(roundTrip(doc).facts[1]).toMatchObject({ value: "dom:mBE" });
+	});
+
 	it("keeps the prefix a QName was written with", () => {
 		const doc = buildXbrlInstance(MINIMAL);
 		expect(doc.namespaces["ex"]).toBe(NS_EX);

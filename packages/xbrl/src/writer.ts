@@ -18,6 +18,7 @@ import { NS_LINK, NS_XBRLI, NS_XSI } from "./namespaces.js";
 
 const NS_XLINK = "http://www.w3.org/1999/xlink";
 const NS_XBRLDI = "http://xbrl.org/2006/xbrldi";
+const NS_ISO4217 = "http://www.xbrl.org/2003/iso4217";
 
 /** Prefixes we fall back to when a namespace has none. */
 const CONVENTIONAL_PREFIXES: Record<string, string> = {
@@ -26,6 +27,7 @@ const CONVENTIONAL_PREFIXES: Record<string, string> = {
 	[NS_XLINK]: "xlink",
 	[NS_XSI]: "xsi",
 	[NS_XBRLDI]: "xbrldi",
+	[NS_ISO4217]: "iso4217",
 };
 
 // ── Public API ────────────────────────────────────────────────────────
@@ -75,7 +77,11 @@ export function buildXbrlInstance(input: XbrlInstanceInput): XbrlInstance {
 		facts,
 		footnoteLinks: input.footnoteLinks ?? [],
 	};
-	instance.namespaces = resolveNamespaces(instance, input.namespaces);
+	// A built document declares what it uses: a declaration left unused is
+	// what filing validators warn about.
+	instance.namespaces = resolveNamespaces(instance, input.namespaces, {
+		unused: false,
+	});
 	return normalizeQNames(instance);
 }
 
@@ -130,10 +136,25 @@ function normalizeQNames(doc: XbrlInstance): XbrlInstance {
 			: unit.measures
 				? { id: unit.id, measures: unit.measures.map(fix) }
 				: unit;
-	const fixFact = (fact: XbrlFact): XbrlFact =>
-		fact.type === "tuple"
-			? { ...fact, name: fix(fact.name), children: fact.children.map(fixFact) }
-			: { ...fact, name: fix(fact.name) };
+	const fixFact = (fact: XbrlFact): XbrlFact => {
+		if (fact.type === "tuple") {
+			return {
+				...fact,
+				name: fix(fact.name),
+				children: fact.children.map(fixFact),
+			};
+		}
+		if (!fact.valueQName) return { ...fact, name: fix(fact.name) };
+		const valueQName = fix(fact.valueQName);
+		return {
+			...fact,
+			name: fix(fact.name),
+			valueQName,
+			value: valueQName.prefix
+				? `${valueQName.prefix}:${valueQName.localName}`
+				: valueQName.localName,
+		};
+	};
 
 	return {
 		...doc,
@@ -230,8 +251,8 @@ export function serializeXbrl(
 function resolveNamespaces(
 	doc: XbrlInstance,
 	declared: Record<string, string> | undefined,
+	options: { unused: boolean } = { unused: true },
 ): Record<string, string> {
-	const namespaces: Record<string, string> = { ...declared };
 	const used = new Set<string>([NS_XBRLI]);
 
 	if (
@@ -262,8 +283,18 @@ function resolveNamespaces(
 	for (const fact of eachFact(doc.facts)) {
 		used.add(fact.name.namespace);
 		if (fact.type === "item" && fact.isNil) used.add(NS_XSI);
+		if (fact.type === "item" && fact.valueQName) {
+			used.add(fact.valueQName.namespace);
+		}
 	}
 
+	// A serialised document keeps what it declares, so a parsed one
+	// round-trips; a built one declares only what it uses.
+	const namespaces: Record<string, string> = Object.fromEntries(
+		Object.entries(declared ?? {}).filter(
+			([, uri]) => options.unused || used.has(uri),
+		),
+	);
 	const taken = new Set(Object.keys(namespaces));
 	const byUri = new Map(
 		Object.entries(namespaces).map(([prefix, uri]) => [uri, prefix]),

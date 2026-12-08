@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+### Added
+
+- **`XbrlItem.valueQName`: a QName-typed value, such as an extensible enumeration.** `buildXbrlInstance` declares its namespace and writes `value` with the prefix it resolves.
 
 ### Changed
+
+- **`buildXbrlInstance` declares only the namespaces the document uses.** `namespaces` is now a set of preferred prefixes, so a taxonomy's whole prefix map can be passed without declaring what goes unused, which filing validators warn about (the NBB Filing application's "Some namespaces are unused"). `serializeXbrl` still writes a parsed document's declarations as they are, so documents round-trip. `iso4217` is a conventional prefix.
 
 - **BREAKING: parse errors throw `XbrlParseError`; `null` means "not an XBRL instance".** `parseXbrl` returns `null` only when there is no `xbrli:xbrl` root element. Malformed XML, an undeclared namespace prefix, a document without `link:schemaRef`, a context without `id`/`entity`/`period`, a unit without `id`, or a footnote/locator/arc missing its XLink attributes now throws instead of returning `null` or a `""`-filled record.
 - **BREAKING: absent fields are absent keys.** Optional attributes (`id`, `unitRef`, `decimals`, `precision`, `role`, `arcrole`, `lang`, `order`, `scenario`, `segment`) are omitted from the output rather than set to `undefined`; no `""` placeholders remain for `href`, `scheme`, `label`, `role`, `from`, `to` or `arcrole`.
