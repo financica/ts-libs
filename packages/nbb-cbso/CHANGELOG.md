@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0
+
+### Fixed
+
+- **A correction identifies the accounts it corrects.** The model requires, with "is this a correction" answered yes, the enterprise number, closing date, model and language of the accounts corrected (rule `oa_01.00.1_0015`); only the yes was written, so a correction broke the rule. `Identification.isCorrection` is replaced by `corrects: { model, language }`, the deposit corrected as the NBB lists it, and every cell is filled, the enterprise number and closing date being the filing's own.
+
+### Removed
+
+- `producer`, `Identification.pageCount` and `Identification.sectionsNotFiled`, which nothing wrote: the annual accounts have no cell for any of them (the software producer belongs to the separate `m101-r` module).
+
+### Changed
+
+- `RubricAmount` documents what `null` does: like an absent value, it leaves the cell out; a nil figure is `0`.
+
 ## 0.11.1
 
 ### Fixed

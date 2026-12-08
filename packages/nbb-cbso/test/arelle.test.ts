@@ -133,6 +133,17 @@ describe.runIf(configured)("validation by Arelle against the NBB taxonomy", () =
 			},
 		},
 		{ name: "association-26.0-m04", input: ASSOCIATION_FILING },
+		{
+			// Every cell rule oa_01.00.1_0015 requires of a correction.
+			name: "correction-26.0-m87",
+			input: {
+				...FULL_MICRO_FILING,
+				identification: {
+					...FULL_MICRO_FILING.identification,
+					corrects: { model: "m87-f", language: "fr" as const },
+				},
+			},
+		},
 	])(
 		"finds nothing to report on $name",
 		async ({ name, input }) => {

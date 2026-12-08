@@ -106,9 +106,35 @@ describe("buildNbbFiling", () => {
 		});
 	});
 
-	it("keeps the software producer out of the annual accounts", () => {
-		// Its section belongs to the m101-r module, filed as its own instance.
-		expect(built().facts.some((fact) => fact.value === "Financica")).toBe(false);
+	it("identifies the accounts a correction corrects, as the model requires", () => {
+		const correction = (corrects?: { model: string; language: "fr" | "nl" }) =>
+			buildNbbFiling({
+				...MICRO_FILING,
+				identification: {
+					...MICRO_FILING.identification,
+					...(corrects ? { corrects } : {}),
+				},
+			}).facts.filter(
+				(fact) => fact.datapoint.dimensions["dim:dcl"] === "dcl:m2",
+			);
+		const cells = (facts: ReturnType<typeof correction>) =>
+			Object.fromEntries(
+				facts.map((fact) => [
+					fact.datapoint.dimensions["dim:bas"],
+					[fact.value, fact.period ?? null],
+				]),
+			);
+		// Not a correction: the question is answered, nothing else is said.
+		expect(cells(correction())).toEqual({ "bas:m28": ["false", null] });
+		// A correction: its entity, the closing date, the model and the language
+		// of the accounts it replaces, all together (rule oa_01.00.1_0015).
+		expect(cells(correction({ model: "m87-f", language: "nl" }))).toEqual({
+			"bas:m28": ["true", null],
+			"bas:m26": [MICRO_FILING.entity.enterpriseNumber, null],
+			"bas:m27": [MICRO_FILING.identification.exercise.endDate, "current"],
+			"bas:m35": ["m87-f", null],
+			"bas:m36": ["lge:mNL", null],
+		});
 	});
 
 	it("rejects a rubric code the model does not have", () => {

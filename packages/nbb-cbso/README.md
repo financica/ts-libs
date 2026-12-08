@@ -36,9 +36,7 @@ const filing: NbbFilingInput = {
 		previousExercise: { startDate: "2024-01-01", endDate: "2024-12-31" },
 		generalMeetingDate: "2026-06-15",
 		previousPeriodDataUnchanged: true,
-		pageCount: 12,
 	},
-	producer: { name: "Financica" },
 	balanceSheet: { "20/58": { current: 184964.76, previous: 150210.0 } },
 	incomeStatement: { "9905": { current: 12500.0, previous: 9800.0 } },
 	appropriation: { "9906": { current: 41200.0 } },
@@ -70,7 +68,7 @@ EUR, as plain numbers. Negative values take a minus sign. No thousands separator
 
 ### Identification is mandatory and easily forgotten
 
-`generalMeetingDate`, both exercise date ranges, `previousPeriodDataUnchanged`, `pageCount` and `sectionsNotFiled` are all required by the model and are modelled explicitly for that reason.
+`generalMeetingDate`, both exercise date ranges and `previousPeriodDataUnchanged` are all required by the model and are modelled explicitly for that reason. A correction names the deposit it corrects in `corrects` (its model, as the NBB lists it, and its language); the package then fills every cell the model asks of a correction (rule `oa_01.00.1_0015`), the enterprise number and closing date being the filing's own.
 
 ### People, rows and text
 
@@ -151,7 +149,8 @@ Each model also carries completeness rules (`<model>-f-other-formula.xml`): mand
 
 ## Known gaps
 
-- The software producer is **not** written into the annual accounts instance. Its section belongs to the `m101-r` module, which is a separate filing and is not generated.
+- The software producer has no cell in the annual accounts: its section belongs to the `m101-r` module, a separate filing that is not generated.
+- The e-mail address and website of section 1 are optional and not modelled.
 - The company models with capital (`m01`, `m02`, `m07`), the full and abbreviated models without capital (`m81`, `m82`) and the split `-a` / `-o` parts are not generated. Nothing in the code is specific to the four that are; see [Taxonomy modules](#taxonomy-modules).
 - Sections 2, 6.3–6.6 and 7 of the association models (`m04`, `m05`, `m08`) are not mapped; `disclosureCapabilities` reports them unsupported.
 - Supporting documents (a 7.2 entity's accounts, the PDF forms of sections) are not embedded.

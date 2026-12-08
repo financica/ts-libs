@@ -32,7 +32,7 @@ export type {
 export type {
 	AccountantDeclaration,
 	Address,
-	ApplicationProducer,
+	CorrectedAccounts,
 	CommitmentLine,
 	Director,
 	Disclosures,

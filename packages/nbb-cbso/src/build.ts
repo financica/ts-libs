@@ -50,6 +50,14 @@ const IDENTIFICATION = {
 	exerciseEnd: "dim:bas=bas:m27,dim:mmt=mmt:m2,dim:part=part:m2",
 	previousPeriodDataUnchanged: "dim:bas=bas:m28,dim:dcl=dcl:m1,dim:part=part:m2",
 	isCorrection: "dim:bas=bas:m28,dim:dcl=dcl:m2,dim:part=part:m2",
+	// The accounts a correction corrects: their entity, closing date, model
+	// and language (`dcl:m2`, the correction block).
+	correctedEnterpriseNumber:
+		"dim:bas=bas:m26,dim:dcl=dcl:m2,dim:part=part:m2,dim:psn=psn:m1,dim:qlt=qlt:m1",
+	correctedClosingDate:
+		"dim:bas=bas:m27,dim:dcl=dcl:m2,dim:mmt=mmt:m2,dim:part=part:m2",
+	correctedModel: "dim:bas=bas:m35,dim:dcl=dcl:m2,dim:part=part:m2",
+	correctedLanguage: "dim:bas=bas:m36,dim:dcl=dcl:m2,dim:part=part:m2",
 	inLiquidation: "dim:bas=bas:m28,dim:dcl=dcl:m39,dim:part=part:m2",
 	statutesDate: "dim:bas=bas:m27,dim:evt=evt:m2,dim:part=part:m2",
 	legalForm: "dim:bas=bas:m30,dim:part=part:m2,dim:psn=psn:m1",
@@ -71,6 +79,7 @@ const ENUMERATED = {
 	postalCode: "pcd",
 	country: "cty",
 	businessCourt: "cct",
+	language: "lge",
 } as const;
 
 /**
@@ -203,7 +212,21 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 		"previousPeriodDataUnchanged",
 		String(input.identification.previousPeriodDataUnchanged),
 	);
-	identify("isCorrection", String(input.identification.isCorrection ?? false));
+	const corrects = input.identification.corrects;
+	identify("isCorrection", String(corrects !== undefined));
+	if (corrects) {
+		identify("correctedEnterpriseNumber", input.entity.enterpriseNumber);
+		identify(
+			"correctedClosingDate",
+			input.identification.exercise.endDate,
+			"current",
+		);
+		identify("correctedModel", corrects.model);
+		identify(
+			"correctedLanguage",
+			enumMember(ENUMERATED.language, corrects.language.toUpperCase()),
+		);
+	}
 	identify("inLiquidation", String(input.identification.inLiquidation ?? false));
 	identify("statutesDate", input.entity.statutesDate);
 	identify("legalForm", enumMember(ENUMERATED.legalForm, input.entity.legalForm));
@@ -225,11 +248,6 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 	if (valuationRules) {
 		facts.push({ datapoint: valuationRules, value: input.valuationRules });
 	}
-	// The software producer is deliberately not written here. Its section
-	// (s.01.00.4) belongs to the m101-r module, which is filed as its own
-	// instance and is not published; putting it in the annual accounts would
-	// report a datapoint the entry point does not declare.
-
 	// One fact per datapoint and period, however many rubrics name it.
 	const reported = new Map<string, NbbFact>();
 	const addRubrics = (amounts: RubricAmounts | undefined, section: string): void => {

@@ -66,7 +66,7 @@ export type FilingLanguage = "fr" | "nl" | "de" | "en";
  *
  * Amounts are in EUR. Use a negative number for a negative figure; do not use
  * parentheses or thousands separators. Two decimal places are accepted.
- * `null` distinguishes "reported as nil" from a rubric that is simply absent.
+ * `null` and an absent value both leave the cell out; a nil figure is `0`.
  */
 export interface RubricAmount {
 	/** Value for the exercise being filed. */
@@ -154,22 +154,25 @@ export interface Identification {
 	 * and published unchanged.
 	 */
 	previousPeriodDataUnchanged: boolean;
-	/** Whether this filing corrects an earlier one. */
-	isCorrection?: boolean;
+	/**
+	 * The deposit this filing corrects, when it corrects one: annual accounts
+	 * the NBB already accepted for the same exercise. Present, it answers the
+	 * model's "is this a correction" and fills the cells that identify the
+	 * accounts corrected, which the model requires together (rule
+	 * `oa_01.00.1_0015`); the enterprise number and the closing date are this
+	 * filing's own.
+	 */
+	corrects?: CorrectedAccounts;
 	/** Whether the entity is in liquidation. */
 	inLiquidation?: boolean;
-	/**
-	 * Total number of pages in the filing.
-	 *
-	 * Only meaningful when filing on paper or as a PDF. The XBRL taxonomy has no
-	 * datapoint for it, so it is never reported in an instance document.
-	 */
-	pageCount?: number;
-	/**
-	 * Sections of the model that are not filed because they do not apply.
-	 * Section numbers as printed in the model, e.g. `["6.6", "9"]`.
-	 */
-	sectionsNotFiled?: readonly string[];
+}
+
+/** The annual accounts a correction replaces, as the NBB lists their deposit. */
+export interface CorrectedAccounts {
+	/** Their model, as the NBB names it, e.g. `"m87-f"`. */
+	model: string;
+	/** The language they were filed in. */
+	language: FilingLanguage;
 }
 
 /**
@@ -378,14 +381,6 @@ export interface Disclosures {
 }
 
 /**
- * Identifies the software that generated the instance. The NBB models this as
- * a single free-text field; no registration or vendor identifier is involved.
- */
-export interface ApplicationProducer {
-	name: string;
-}
-
-/**
  * A complete filing, ready to be validated and rendered.
  *
  * The balance sheet must be given **after appropriation** (après répartition /
@@ -413,7 +408,6 @@ export interface NbbFilingInput {
 	language: FilingLanguage;
 	entity: Entity;
 	identification: Identification;
-	producer: ApplicationProducer;
 
 	/** Section 2.1. */
 	directors?: readonly Director[];

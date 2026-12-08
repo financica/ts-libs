@@ -34,9 +34,7 @@ export const MICRO_FILING: NbbFilingInput = {
 		previousExercise: { startDate: "2024-01-01", endDate: "2024-12-31" },
 		generalMeetingDate: "2026-06-15",
 		previousPeriodDataUnchanged: true,
-		pageCount: 12,
 	},
-	producer: { name: "Financica" },
 	balanceSheet: {
 		// Fixed assets: 21/28 = 21 + 22/27 + 28. The face of the balance sheet
 		// carries these; the statement of fixed assets repeats the closing
@@ -196,9 +194,7 @@ export const ASSOCIATION_FILING: NbbFilingInput = {
 		previousExercise: { startDate: "2024-01-01", endDate: "2024-12-31" },
 		generalMeetingDate: "2026-06-15",
 		previousPeriodDataUnchanged: true,
-		pageCount: 14,
 	},
-	producer: { name: "Financica" },
 	balanceSheet: {
 		// 21/28 = 21 + 22/27 + 28, and 22/27 = 22 + … + 27, all furniture.
 		"20": { current: 0, previous: 0 },
