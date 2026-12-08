@@ -140,6 +140,11 @@ export function renderNbbFiling(filing: NbbFiling): string {
 			contextRef: contextId,
 			...(unitRef ? { unitRef, decimals: "INF" as const } : {}),
 			value: fact.value,
+			// An enumeration's value is a QName, whose namespace the instance
+			// declares; the taxonomy's other namespaces are left off.
+			...(fact.datapoint.metricPrefix?.endsWith("-enum")
+				? { valueQName: qname(fact.value) }
+				: {}),
 			isNil: false,
 		});
 	});

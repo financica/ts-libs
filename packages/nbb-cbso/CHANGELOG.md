@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+### Fixed
+
+- **A Belgian address no longer states its town.** The postal code comes from the NBB list, which names the town, and the NBB Filing application refuses a town stated beside it ("Le code postal et la ville doivent être remplis à partir de la liste ou d'une autre valeur", an application rule the taxonomy's formulas do not carry). `Address.city` is now written only for a foreign address, as free text beside its postal code.
+- **Only the namespaces a filing uses are declared**, through `@financica/xbrl` 0.3.0, so the NBB Filing application no longer warns that "Some namespaces are unused". Enumeration values are written as QNames, whose namespaces stay declared.
+
 ## 0.11.0
 
 ### Added

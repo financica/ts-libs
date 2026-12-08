@@ -10,7 +10,7 @@ import {
 	renderNbbFiling,
 	validateNbbFiling,
 } from "../src/index.js";
-import type { NbbFilingInput } from "../src/index.js";
+import type { Address, NbbFilingInput } from "../src/index.js";
 import m04f25 from "../src/taxonomies/25.0/m04-f.js";
 import m05f25 from "../src/taxonomies/25.0/m05-f.js";
 import m08f25 from "../src/taxonomies/25.0/m08-f.js";
@@ -128,6 +128,62 @@ describe("sections 2.1 and 2.2 against an accepted filing", () => {
 
 	it("passes validation", () => {
 		expect(findings(ACCEPTED_PEOPLE)).toEqual([]);
+	});
+});
+
+describe("addresses", () => {
+	// The NBB Filing application refuses a town beside a postal code from the
+	// list ("Le code postal et la ville doivent être remplis à partir de la
+	// liste ou d'une autre valeur"), a rule the taxonomy's formulas do not carry.
+	const practitioner = (address: Address): NbbFilingInput => ({
+		...MICRO_FILING,
+		accountantDeclaration: {
+			missionEntrusted: true,
+			practitioners: [
+				{
+					holder: {
+						kind: "legal",
+						name: "EMA CONSULT",
+						enterpriseNumber: "0472138590",
+						address,
+					},
+					missions: ["A"],
+				},
+			],
+		},
+	});
+	/** The postal code, town and country cells' values, sorted. */
+	const cells = (input: NbbFilingInput) =>
+		facts(render(input), (m) => m.includes("sanl~EMA CONSULT"))
+			.filter((line) => /ctc=m[456]/.test(line))
+			.map((line) => line.split("|")[2])
+			.sort();
+
+	it("states a Belgian postal code from the list, without the town", () => {
+		expect(
+			cells(
+				practitioner({
+					street: "Avenue Louise",
+					houseNumber: "251",
+					postalCode: "1050",
+					city: "Bruxelles",
+				}),
+			),
+		).toEqual(["m1050", "mBE"]);
+	});
+
+	it("states a foreign postal code and town as free text", () => {
+		expect(
+			cells(
+				practitioner({
+					street: "Rue de Rivoli",
+					houseNumber: "10",
+					postalCode: "75001",
+					city: "Paris",
+					country: "FR",
+				}),
+			),
+		).toEqual(["75001", "Paris", "mFR"]);
 	});
 });
 

@@ -380,7 +380,6 @@ function emitAddress(
 		);
 	}
 	out.text(`${field}.postbox`, "met:str2", at("ctc:m3"), address.postbox, typed);
-	out.text(`${field}.city`, "met:str2", at("ctc:m5"), address.city, typed);
 
 	const country = (address.country ?? "BE").trim().toUpperCase();
 	if (!/^[A-Z]{2}$/.test(country)) {
@@ -413,8 +412,11 @@ function emitAddress(
 			);
 		}
 	} else {
-		// The list holds Belgian codes only; the cell takes free text beside it.
+		// The list holds Belgian codes only; the cell takes free text beside it,
+		// with the town. A Belgian code from the list names its town already, and
+		// the NBB Filing application refuses the town stated beside it.
 		out.text(`${field}.postalCode`, "met:str2", at("ctc:m4"), postalCode, typed);
+		out.text(`${field}.city`, "met:str2", at("ctc:m5"), address.city, typed);
 	}
 }
 

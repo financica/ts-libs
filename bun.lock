@@ -93,9 +93,9 @@
     },
     "packages/nbb-cbso": {
       "name": "@financica/nbb-cbso",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "dependencies": {
-        "@financica/xbrl": "^0.2.0",
+        "@financica/xbrl": "^0.3.0",
         "fflate": "^0.8.3",
       },
       "devDependencies": {
@@ -171,7 +171,7 @@
     },
     "packages/xbrl": {
       "name": "@financica/xbrl",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "fast-xml-parser": "^5.11.0",
       },
@@ -787,6 +787,8 @@
     "yuku-codegen": ["yuku-codegen@0.8.3", "", { "dependencies": { "@yuku-toolchain/types": "^0.8.3" }, "optionalDependencies": { "@yuku-codegen/binding-android-arm64": "0.8.3", "@yuku-codegen/binding-darwin-arm64": "0.8.3", "@yuku-codegen/binding-darwin-x64": "0.8.3", "@yuku-codegen/binding-freebsd-x64": "0.8.3", "@yuku-codegen/binding-linux-arm-gnu": "0.8.3", "@yuku-codegen/binding-linux-arm-musl": "0.8.3", "@yuku-codegen/binding-linux-arm64-gnu": "0.8.3", "@yuku-codegen/binding-linux-arm64-musl": "0.8.3", "@yuku-codegen/binding-linux-x64-gnu": "0.8.3", "@yuku-codegen/binding-linux-x64-musl": "0.8.3", "@yuku-codegen/binding-win32-arm64": "0.8.3", "@yuku-codegen/binding-win32-x64": "0.8.3" } }, "sha512-okdo5bb+TfebQa4JOjz9QxeT34D6CcBxu8dxaPUdFEKRdLkp+D2Fah2OanepK+XTyPXdmAJzAo9iXvYvZ/5rmg=="],
 
     "yuku-parser": ["yuku-parser@0.8.3", "", { "dependencies": { "@yuku-toolchain/types": "^0.8.3", "yuku-ast": "^0.8.3" }, "optionalDependencies": { "@yuku-parser/binding-android-arm64": "0.8.3", "@yuku-parser/binding-darwin-arm64": "0.8.3", "@yuku-parser/binding-darwin-x64": "0.8.3", "@yuku-parser/binding-freebsd-x64": "0.8.3", "@yuku-parser/binding-linux-arm-gnu": "0.8.3", "@yuku-parser/binding-linux-arm-musl": "0.8.3", "@yuku-parser/binding-linux-arm64-gnu": "0.8.3", "@yuku-parser/binding-linux-arm64-musl": "0.8.3", "@yuku-parser/binding-linux-x64-gnu": "0.8.3", "@yuku-parser/binding-linux-x64-musl": "0.8.3", "@yuku-parser/binding-win32-arm64": "0.8.3", "@yuku-parser/binding-win32-x64": "0.8.3" } }, "sha512-KPQcpF9aj77ywlJBIkQWCQ9DObdxnCA8AJdUOmA5CZZx042Xt4+dvbQmPJfWxF3E+KG5dVAZ2fBKuDJ8VsKWgA=="],
+
+    "@financica/be-biztax/@financica/xbrl": ["@financica/xbrl@0.2.0", "", { "dependencies": { "fast-xml-parser": "^5.10.0" } }, "sha512-Lt77Ga2MN8IxxrDQsr50dJeOKpHsDcn9MxC3DhgnwYFIZVGuIf1b5yzKPXTrBV07L3gtccWNbRGNdGzxQlpAlw=="],
 
     "@financica/stripe-ubl/@financica/ubl": ["@financica/ubl@0.19.5", "", { "dependencies": { "@financica/peppol": ">=0.9.0 <1.0.0", "@xmldom/xmldom": "^0.9.11" } }, "sha512-g0denc2e08/b3eBNjrWuhfKNq0GVXc/VzErlEZg9YH692dFvpFH3PSGesSYQpC9uwcuKvNPnto5Z/cB063qU+A=="],
 

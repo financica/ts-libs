@@ -92,9 +92,9 @@ export interface Address {
 	/** Postal code, e.g. `"1000"`. */
 	postalCode: string;
 	/**
-	 * Municipality. The entity's own address has no cell for it (the postal
-	 * code determines it); a person's or investee's address does, and a
-	 * foreign one should carry it.
+	 * Municipality, written only beside a foreign postal code. A Belgian code
+	 * comes from the NBB list, which names the town, and the NBB Filing
+	 * application refuses a town stated beside it, so it is left off there.
 	 */
 	city?: string;
 	/** ISO 3166-1 alpha-2 country code. Defaults to `"BE"`. */

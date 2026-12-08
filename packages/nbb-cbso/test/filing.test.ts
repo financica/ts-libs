@@ -16,7 +16,12 @@ import {
 	ENUMERATIONS,
 } from "../src/index.js";
 import type { NbbFiling, NbbFilingInput, RubricAmounts } from "../src/index.js";
-import { ASSOCIATION_FILING, MICRO_FILING, withBalanceSheet } from "./filing.js";
+import {
+	ASSOCIATION_FILING,
+	FULL_MICRO_FILING,
+	MICRO_FILING,
+	withBalanceSheet,
+} from "./filing.js";
 
 const built = () => buildNbbFiling(MICRO_FILING);
 const association = () => buildNbbFiling(ASSOCIATION_FILING);
@@ -40,14 +45,6 @@ const schemes = (doc: XbrlInstance) =>
 
 /** A framework href with its release version blanked, so releases compare. */
 const frameworkPath = (href: string) => href.replace(/\/fws\/[\d.]+\//, "/fws/<v>/");
-
-/** Namespace URIs an instance binds, with release-versioned ones normalised. */
-const uris = (doc: XbrlInstance) =>
-	new Set(
-		Object.values(doc.namespaces).map((uri) =>
-			uri.replace(/\/cbso\/[\d.]+\//, "/cbso/<v>/"),
-		),
-	);
 
 /** The prd: dimension members an instance's contexts carry. */
 const prdMembers = (doc: XbrlInstance) =>
@@ -713,14 +710,6 @@ describe("conformance with an accepted filing", () => {
 		);
 	});
 
-	it("declares every namespace the accepted filing does", () => {
-		// By URI, not by prefix: the accepted filing binds the xbrli namespace
-		// as the default namespace where we bind it to `xbrli:`, and either is
-		// valid. Release-versioned enum namespaces are normalised, the fixture
-		// being 23.0 against this release's 26.0.
-		expect(uris(ours)).toEqual(new Set([...uris(ours), ...uris(example)]));
-	});
-
 	it("dates every context as an instant, both exercises alike", () => {
 		for (const doc of [example, ours]) {
 			const instants = new Set(
@@ -1076,6 +1065,42 @@ describe("ENUMERATIONS", () => {
 					`${name}:${member.code}`,
 				).toEqual(["de", "en", "fr", "nl"]);
 			}
+		}
+	});
+});
+
+describe("namespace declarations", () => {
+	// The NBB Filing application warns about every namespace declared and left
+	// unused ("[Namespace] Some namespaces are unused").
+	it("declares only the namespaces the instance writes", () => {
+		for (const input of [MICRO_FILING, FULL_MICRO_FILING, ASSOCIATION_FILING]) {
+			const doc = parseXbrl(renderNbbFiling(buildNbbFiling(input)))!;
+			const used = new Set([
+				"http://www.xbrl.org/2003/instance",
+				"http://www.xbrl.org/2003/linkbase",
+				"http://www.w3.org/1999/xlink",
+				...Object.values(doc.contexts).flatMap((context) =>
+					(context.scenario ?? []).flatMap((member) => [
+						"http://xbrl.org/2006/xbrldi",
+						member.dimension?.namespace,
+						member.member?.namespace,
+						member.typedElement?.namespace,
+					]),
+				),
+				...Object.values(doc.units).flatMap((unit) =>
+					(unit.measures ?? []).map((measure) => measure.namespace),
+				),
+				...doc.facts.flatMap((fact) => [
+					fact.name.namespace,
+					// An enumeration's value is a QName in a declared namespace.
+					fact.type === "item" && fact.name.prefix?.endsWith("-enum")
+						? doc.namespaces[fact.value?.split(":")[0] ?? ""]
+						: undefined,
+				]),
+			]);
+			expect(
+				Object.values(doc.namespaces).filter((uri) => !used.has(uri)),
+			).toEqual([]);
 		}
 	});
 });
