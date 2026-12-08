@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- On `@financica/xbrl` 0.3.0, the version `@financica/nbb-cbso` writes with, so a company's two year-end declarations come from one XBRL writer. A return declared only the namespaces it uses before and still does; its output is unchanged.
+
 ## 0.4.1
 
 - A return names its entry point by file name, `be-tax-inc-rcorp-2026-04-30.xsd`, as FPS Finance's packages lay it out (one flat folder). It named it `be-tax-2026-04-30/DTS/…`, a folder that exists in no package, and Biztax refused the upload: "la référence href n'est pas correcte". `TaxonomyModule.schemaRef` is that file name.
