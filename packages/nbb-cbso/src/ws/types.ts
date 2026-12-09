@@ -1,3 +1,5 @@
+import type { FilingLanguage } from "../types.js";
+
 /** A deposit's postal address as the CBSO records it. */
 export interface DepositAddress {
 	street?: string | undefined;
@@ -29,8 +31,11 @@ export interface DepositReference {
 	pdfFiling: boolean;
 	/** `Correction` replaces an earlier deposit for the same exercise. */
 	depositType: "Initial" | "Correction" | undefined;
-	/** Filing language: `NL`, `FR`, `DE` or `EN`. */
-	language: string;
+	/**
+	 * The language the accounts were filed in, as a filing states its own
+	 * (`Language` lists `NL`, `FR`, `DE` or `EN`), so a correction can name it.
+	 */
+	language: FilingLanguage;
 	/** ISO 4217 currency of the amounts (`BEF` on old filings). */
 	currency: string;
 	/** Ten-digit enterprise number, no separators. */

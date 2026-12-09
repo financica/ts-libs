@@ -1,5 +1,6 @@
 import { unzipSync } from "fflate";
 import { NbbCbsoApiError, NbbCbsoError } from "../errors.js";
+import type { FilingLanguage } from "../types.js";
 import type {
 	DailyDepositReference,
 	DepositAddress,
@@ -284,6 +285,20 @@ const toAddress = (value: unknown): DepositAddress => {
 	};
 };
 
+const FILING_LANGUAGES: Readonly<Record<string, FilingLanguage>> = {
+	NL: "nl",
+	FR: "fr",
+	DE: "de",
+	EN: "en",
+};
+
+/** The listing's `NL`, `FR`, `DE` or `EN` as a filing language. */
+const filingLanguage = (listed: string): FilingLanguage => {
+	const language = FILING_LANGUAGES[listed.toUpperCase()];
+	if (!language) throw new NbbCbsoError(`Unknown deposit language "${listed}"`);
+	return language;
+};
+
 /** The NBB's placeholder for a filing that names no general meeting. */
 const NO_ASSEMBLY = "9999-01-01";
 
@@ -306,7 +321,7 @@ const toDepositReference = (value: unknown): DepositReference => {
 			depositType === "Initial" || depositType === "Correction"
 				? depositType
 				: undefined,
-		language: required(value, "Language"),
+		language: filingLanguage(required(value, "Language")),
 		currency: required(value, "Currency"),
 		enterpriseNumber: required(value, "EnterpriseNumber"),
 		enterpriseName: required(value, "EnterpriseName").replace(/\s+/g, " "),

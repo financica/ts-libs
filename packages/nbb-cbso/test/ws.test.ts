@@ -144,6 +144,8 @@ describe("NbbCbsoClient.listDeposits", () => {
 			model: "m87-f",
 			pdfFiling: false,
 			depositType: "Initial",
+			// The listing's `FR`, as a filing states its language.
+			language: "fr",
 			enterpriseNumber: "0766280697",
 			legalForm: "610",
 			generalAssemblyDate: "2025-06-02",

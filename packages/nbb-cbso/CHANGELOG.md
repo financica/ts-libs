@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+
+### Changed
+
+- **`DepositReference.language` is a `FilingLanguage`** (`fr`), read from the listing's `FR`, so the deposit a correction names in `corrects` is passed as listed. A language outside `NL`, `FR`, `DE` and `EN` is refused like any other malformed reference.
+
 ## 0.12.0
 
 ### Fixed
