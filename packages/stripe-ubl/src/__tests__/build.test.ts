@@ -468,6 +468,90 @@ describe("buildUblInvoiceDocument", () => {
 		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 21 });
 	});
 
+	it("takes the rate from the Stripe tax rate, one VAT breakdown per rate", () => {
+		// A plan change: 13.02 on 61.98 is 21.0068%, which must not become a
+		// 21.01% line beside the 21% proration credit.
+		const rate = { tax_rate_details: { tax_rate: { percentage: 21 } } };
+		const doc = buildUblInvoiceDocument({
+			invoice: buildStripeInvoice({
+				subtotal: 3099,
+				total: 3750,
+				total_excluding_tax: 3099,
+				amount_due: 3750,
+				lines: linesData([
+					{
+						description: "Unused time on Zorg Solo after 10 Dec 2026",
+						amount: -3099,
+						quantity: 1,
+						taxes: [{ amount: -651, tax_behavior: "exclusive", ...rate }],
+					},
+					{
+						description: "Remaining time on Zorg Team 5 after 10 Dec 2026",
+						amount: 6198,
+						quantity: 1,
+						taxes: [{ amount: 1302, tax_behavior: "exclusive", ...rate }],
+					},
+				]),
+			}),
+			supplier: buildSupplier(),
+		});
+
+		expect(doc.lines.map((line) => line.taxCategory)).toEqual([
+			{ id: "S", percent: 21 },
+			{ id: "S", percent: 21 },
+		]);
+		expect(doc.taxTotal.subtotals).toHaveLength(1);
+		expect(doc.taxTotal.subtotals[0]?.taxableAmount).toBe(30.99);
+		expect(doc.taxTotal.subtotals[0]?.taxAmount).toBe(6.51);
+		expect(doc.monetaryTotal.payableAmount).toBe(37.5);
+	});
+
+	it("prefers the effective rate Stripe Tax reports over the nominal one", () => {
+		const doc = buildUblInvoiceDocument({
+			invoice: buildStripeInvoice({
+				total: 10600,
+				amount_due: 10600,
+				lines: linesData([
+					{
+						description: "Partly taxable",
+						amount: 10000,
+						quantity: 1,
+						tax_amounts: [
+							{
+								amount: 600,
+								tax_rate: { percentage: 12, effective_percentage: 6 },
+							},
+						],
+					},
+				]),
+			}),
+			supplier: buildSupplier(),
+		});
+		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 6 });
+	});
+
+	it("keeps the charged VAT when the Stripe rate cannot explain it", () => {
+		// 21% of 100.00 is 21.00, yet 10.50 was charged: the document carries
+		// the tax that was charged, not the rate on the label.
+		const doc = buildUblInvoiceDocument({
+			invoice: buildStripeInvoice({
+				total: 11050,
+				amount_due: 11050,
+				lines: linesData([
+					{
+						description: "Mismatched",
+						amount: 10000,
+						quantity: 1,
+						tax_amounts: [{ amount: 1050, tax_rate: { percentage: 21 } }],
+					},
+				]),
+			}),
+			supplier: buildSupplier(),
+		});
+		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 10.5 });
+		expect(doc.taxTotal.taxAmount).toBe(10.5);
+	});
+
 	it("falls back to a single line when invoice.lines is empty", () => {
 		const doc = buildUblInvoiceDocument({
 			invoice: buildStripeInvoice({
@@ -657,6 +741,45 @@ describe("buildUblCreditNoteDocument", () => {
 		});
 
 		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 21 });
+	});
+	it("takes a credit note line's rate from the Stripe tax rate", () => {
+		const doc = buildUblCreditNoteDocument({
+			creditNote: buildStripeCreditNote({
+				subtotal: 6198,
+				total: 7500,
+				total_excluding_tax: 6198,
+				lines: linesData(
+					[
+						{
+							id: "cnli_prorated",
+							object: "credit_note_line_item",
+							amount: 6198,
+							description:
+								"Remaining time on Zorg Team 5 after 10 Dec 2026",
+							discount_amount: 0,
+							quantity: 1,
+							taxes: [
+								{
+									amount: 1302,
+									tax_behavior: "exclusive",
+									tax_rate_details: { tax_rate: { percentage: 21 } },
+									taxability_reason: null,
+									taxable_amount: 6198,
+									type: "tax_rate_details",
+								},
+							],
+							type: "invoice_line_item",
+						},
+					],
+					"/v1/credit_notes/cn_test_123/lines",
+				),
+			}),
+			invoice: buildStripeInvoice(),
+			supplier: buildSupplier(),
+		});
+
+		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 21 });
+		expect(doc.taxTotal.taxAmount).toBe(13.02);
 	});
 });
 

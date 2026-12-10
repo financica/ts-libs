@@ -150,7 +150,7 @@
     },
     "packages/stripe-ubl": {
       "name": "@financica/stripe-ubl",
-      "version": "5.0.0",
+      "version": "5.0.1",
       "dependencies": {
         "@financica/ubl": "^0.19.0",
       },

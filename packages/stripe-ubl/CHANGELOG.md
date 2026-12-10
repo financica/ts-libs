@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.1
+
+### Fixed
+
+- **A line's VAT rate is the Stripe tax rate, not tax over net.** The rate (BT-152) was recomputed from the line's cents, so a small amount drifted off the real rate: 13.02 on a 61.98 proration line went out as 21.01%, in a VAT breakdown of its own beside the 21% one. The rate now comes from the expanded tax rate (`effective_percentage` when Stripe Tax reports one, `percentage` otherwise), which puts every line at one rate in one breakdown. The ratio remains only when the rate was not expanded, or cannot explain the tax charged within a cent.
+
 ## 5.0.0
 
 ### Added

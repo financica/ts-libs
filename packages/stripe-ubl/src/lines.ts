@@ -54,10 +54,33 @@ const buildFallbackLine = (params: {
 };
 
 /**
- * Effective VAT percentage of a line from its tax amounts and net base. When
- * the tax or the net rounds to zero (100% discounted, or a heavily discounted
- * amount), fall back to the expanded tax_rate so the line is classified
- * correctly rather than silently becoming zero-rated.
+ * The rate Stripe says it applied to a line: the sum of its taxes' rates, or
+ * `null` when any of them arrived without its expanded `tax_rate`.
+ */
+const declaredVatPercentage = (
+	taxAmounts: { tax_rate_percentage?: number | null }[],
+): number | null => {
+	let total = 0;
+	for (const ta of taxAmounts) {
+		if (ta.tax_rate_percentage == null) return null;
+		total += ta.tax_rate_percentage;
+	}
+	return roundCurrency(total);
+};
+
+/**
+ * VAT percentage of a line (BT-152).
+ *
+ * The rate is the one on the Stripe tax rate, not the ratio of the line's tax
+ * to its net: both are whole cents, so the ratio drifts off the real rate on
+ * small amounts (13.02 on 61.98 is 21.0068%, a 21.01% that exists nowhere) and
+ * splits one rate into several VAT breakdowns. The ratio is only the answer
+ * when Stripe's rate cannot explain the tax it charged, within a cent of
+ * rounding, or was not expanded: then the document must at least carry the
+ * VAT that was really charged.
+ *
+ * When the tax or the net is zero or negative there is no ratio to take (a
+ * 100% discounted line, a proration credit), and the Stripe rate stands.
  */
 const deriveVatPercentage = (
 	taxAmounts: { amount: number; tax_rate_percentage?: number | null }[],
@@ -65,9 +88,17 @@ const deriveVatPercentage = (
 ): number => {
 	if (taxAmounts.length === 0) return 0;
 	const totalTaxCents = taxAmounts.reduce((sum, ta) => sum + ta.amount, 0);
+	const declared = declaredVatPercentage(taxAmounts);
 	if (totalTaxCents > 0 && netCents > 0) {
+		if (
+			declared != null &&
+			Math.abs((netCents * declared) / 100 - totalTaxCents) <= 1
+		) {
+			return declared;
+		}
 		return roundCurrency((totalTaxCents / netCents) * 100);
 	}
+	if (declared != null) return declared;
 	const firstWithRate = taxAmounts.find((ta) => ta.tax_rate_percentage != null);
 	return firstWithRate?.tax_rate_percentage ?? 0;
 };

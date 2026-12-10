@@ -6,7 +6,12 @@ import { toNumber } from "./utils";
  * A tax rate reference as Stripe serialises it: the rate's id when not
  * expanded, or the full object when expanded.
  */
-type StripeTaxRateRef = string | Pick<Stripe.TaxRate, "percentage"> | null | undefined;
+type StripeTaxRateRef =
+	| string
+	| (Pick<Stripe.TaxRate, "percentage"> &
+			Partial<Pick<Stripe.TaxRate, "effective_percentage">>)
+	| null
+	| undefined;
 
 /**
  * Legacy `tax_amounts[]` entry on an invoice line. The Stripe SDK no longer
@@ -43,10 +48,17 @@ type TaxWithRate =
 	| Pick<Stripe.InvoiceLineItem.Tax, "tax_rate_details">
 	| Pick<Stripe.CreditNoteLineItem.Tax, "tax_rate_details">;
 
-const percentageOf = (rate: StripeTaxRateRef): number | null =>
-	rate && typeof rate === "object" && typeof rate.percentage === "number"
-		? rate.percentage
-		: null;
+/**
+ * The rate Stripe applied: `effective_percentage` when it reports one (under
+ * Stripe Tax it is the rate actually used, which can sit below the nominal
+ * `percentage` for a partly taxable product), the nominal `percentage`
+ * otherwise.
+ */
+const percentageOf = (rate: StripeTaxRateRef): number | null => {
+	if (!rate || typeof rate !== "object") return null;
+	if (typeof rate.effective_percentage === "number") return rate.effective_percentage;
+	return typeof rate.percentage === "number" ? rate.percentage : null;
+};
 
 /**
  * Reads the rate percentage from either Stripe shape:
