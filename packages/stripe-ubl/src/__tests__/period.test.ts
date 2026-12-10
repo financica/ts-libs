@@ -103,7 +103,9 @@ describe("the period reaches the emitted XML", () => {
 							description: "Subscription",
 							amount: 10000,
 							quantity: 1,
-							tax_amounts: [{ amount: 2100 }],
+							tax_amounts: [
+								{ amount: 2100, tax_rate: { percentage: 21 } },
+							],
 							discount_amounts: [],
 							period: {
 								start: unix("2026-01-01"),

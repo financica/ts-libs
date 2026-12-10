@@ -14,8 +14,15 @@ export {
 	buildUblInvoiceDocument,
 	buildUblInvoiceFromStripeInvoice,
 } from "./build";
-export { buildCreditNoteLines, buildInvoiceLines } from "./lines";
+export {
+	buildCreditNoteLineEntries,
+	buildCreditNoteLines,
+	buildInvoiceLineEntries,
+	buildInvoiceLines,
+	type StripeUblLine,
+} from "./lines";
 export { buildCustomerPartyFromStripeInvoice } from "./party";
+export { buildShippingCharge, type StripeUblShippingCharge } from "./shipping";
 export { resolveInvoicePeriod, toUblPeriod } from "./period";
 export {
 	retrieveStripeCreditNoteForUbl,
@@ -29,6 +36,11 @@ export {
 	resolveInvoiceSettledCents,
 	resolvePrepaidAmount,
 } from "./settlement";
+export {
+	type AssertTotalsMatchStripeParams,
+	assertAllLinesRetrieved,
+	assertTotalsMatchStripe,
+} from "./verify";
 export {
 	getCreditNoteLineTaxAmounts,
 	getInvoiceLineDiscountAmountCents,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- **`buildTaxTotals` can report the tax that was charged.** `lineTaxAmounts` (and `allowanceChargeTaxAmounts` for document allowances and charges) give the tax a source system charged on each line. A VAT category whose every contributor carries one reports their sum as its tax amount (BT-117) instead of `taxable × percent`, so a document built from a system that taxes line by line, or works a tax-inclusive price back from the gross, states the tax charged to the cent (69.00 inclusive at 21% is 57.02 + 11.98, where 21% of 57.02 is 11.97). The sum is held to BR-CO-17 as the EN 16931 schematron tests it: strictly within one currency unit of `taxable × percent`, and zero in a 0% category. Outside that, `buildTaxTotals` throws `UblBuildError`.
+
 ## 0.20.0
 
 ### Removed

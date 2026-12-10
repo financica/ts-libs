@@ -7,6 +7,7 @@ import {
 	buildUblInvoiceFromStripeInvoice,
 	resolveCreditNoteSettledCents,
 	resolvePrepaidAmount,
+	serializeUblInvoice,
 	type UblSupplier,
 } from "../index";
 
@@ -62,7 +63,7 @@ const buildStripeInvoice = (overrides: Record<string, unknown> = {}) =>
 					description: "Widget",
 					amount: 10000,
 					quantity: 2,
-					tax_amounts: [{ amount: 2100 }],
+					tax_amounts: [{ amount: 2100, tax_rate: { percentage: 21 } }],
 					discount_amounts: [],
 				},
 			],
@@ -94,7 +95,12 @@ const buildStripeCreditNote = (overrides: Record<string, unknown> = {}) =>
 					description: "Refunded widget",
 					discount_amount: 0,
 					quantity: 2,
-					taxes: [{ amount: 2100 }],
+					taxes: [
+						{
+							amount: 2100,
+							tax_rate_details: { tax_rate: { percentage: 21 } },
+						},
+					],
 					type: "invoice_line_item",
 					unit_amount: 5000,
 				},
@@ -152,7 +158,7 @@ describe("buildUblInvoiceDocument", () => {
 		expect(bare.paymentTermsNote).toBeUndefined();
 	});
 
-	it("converts amounts to a rate-derived VAT breakdown (BR-CO-17)", () => {
+	it("reports the VAT Stripe charged, not taxable × rate", () => {
 		const doc = buildUblInvoiceDocument({
 			invoice: buildStripeInvoice({
 				subtotal: 50050,
@@ -163,7 +169,7 @@ describe("buildUblInvoiceDocument", () => {
 						description: "Widget",
 						amount: 50050,
 						quantity: 1,
-						tax_amounts: [{ amount: 10510 }],
+						tax_amounts: [{ amount: 10510, tax_rate: { percentage: 21 } }],
 						discount_amounts: [],
 					},
 				]),
@@ -172,9 +178,11 @@ describe("buildUblInvoiceDocument", () => {
 		});
 
 		expect(doc.monetaryTotal.taxExclusiveAmount).toBe(500.5);
-		// 500.50 × 21% = 105.105 → 105.11 (rounded), not the 105.10 Stripe reports.
-		expect(doc.taxTotal.taxAmount).toBe(105.11);
-		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(605.61);
+		// 500.50 × 21% = 105.105, which rounds to 105.11. Stripe charged 105.10,
+		// and that is what the buyer owes.
+		expect(doc.taxTotal.subtotals[0]?.taxAmount).toBe(105.1);
+		expect(doc.taxTotal.taxAmount).toBe(105.1);
+		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(605.6);
 	});
 
 	it("uses finalized_at as the issue date and due_date as the due date", () => {
@@ -330,7 +338,7 @@ describe("buildUblInvoiceDocument", () => {
 							{
 								amount: 3150,
 								tax_behavior: "exclusive",
-								tax_rate_details: { tax_rate: "txr_test" },
+								tax_rate_details: { tax_rate: { percentage: 21 } },
 								taxability_reason: null,
 								taxable_amount: 15000,
 								type: "tax_rate_details",
@@ -434,7 +442,13 @@ describe("buildUblInvoiceDocument", () => {
 						description: "Widget",
 						amount: 12100,
 						quantity: 1,
-						tax_amounts: [{ amount: 2100, inclusive: true }],
+						tax_amounts: [
+							{
+								amount: 2100,
+								inclusive: true,
+								tax_rate: { percentage: 21 },
+							},
+						],
 						discount_amounts: [],
 					},
 				]),
@@ -456,7 +470,7 @@ describe("buildUblInvoiceDocument", () => {
 				lines: linesData([
 					{
 						description: "Fully discounted",
-						amount: 0,
+						amount: 10000,
 						quantity: 1,
 						tax_amounts: [{ amount: 0, tax_rate: { percentage: 21 } }],
 						discount_amounts: [{ amount: 10000 }],
@@ -530,33 +544,221 @@ describe("buildUblInvoiceDocument", () => {
 		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 6 });
 	});
 
-	it("keeps the charged VAT when the Stripe rate cannot explain it", () => {
-		// 21% of 100.00 is 21.00, yet 10.50 was charged: the document carries
-		// the tax that was charged, not the rate on the label.
+	it("keeps a tax-inclusive price at what was charged, to the cent", () => {
+		// 69.00 including 21%: Stripe splits it 57.02 + 11.98. 21% of 57.02 is
+		// 11.97, so a VAT amount worked out from the rate would make the
+		// document 68.99 for an invoice the buyer paid 69.00 on.
 		const doc = buildUblInvoiceDocument({
 			invoice: buildStripeInvoice({
-				total: 11050,
-				amount_due: 11050,
+				subtotal: 6900,
+				total: 6900,
+				total_excluding_tax: 5702,
+				amount_due: 6900,
 				lines: linesData([
 					{
-						description: "Mismatched",
-						amount: 10000,
+						description: "Monthly plan",
+						amount: 6900,
 						quantity: 1,
-						tax_amounts: [{ amount: 1050, tax_rate: { percentage: 21 } }],
+						taxes: [
+							{
+								amount: 1198,
+								tax_behavior: "inclusive",
+								taxable_amount: 5702,
+								tax_rate_details: { tax_rate: { percentage: 21 } },
+							},
+						],
 					},
 				]),
 			}),
 			supplier: buildSupplier(),
 		});
-		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 10.5 });
-		expect(doc.taxTotal.taxAmount).toBe(10.5);
+
+		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 21 });
+		expect(doc.taxTotal.subtotals).toEqual([
+			{
+				taxableAmount: 57.02,
+				taxAmount: 11.98,
+				category: { id: "S", percent: 21 },
+			},
+		]);
+		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(69);
+		expect(doc.monetaryTotal.payableAmount).toBe(69);
 	});
 
-	it("falls back to a single line when invoice.lines is empty", () => {
+	it("carries a shipping cost as a document-level charge, not on a line", () => {
 		const doc = buildUblInvoiceDocument({
 			invoice: buildStripeInvoice({
 				subtotal: 10000,
-				total: 12100,
+				total: 15730,
+				total_excluding_tax: 13000,
+				amount_due: 15730,
+				shipping_cost: {
+					amount_subtotal: 3000,
+					amount_tax: 630,
+					amount_total: 3630,
+					taxes: [
+						{
+							amount: 630,
+							rate: { percentage: 21 },
+							taxability_reason: "standard_rated",
+							taxable_amount: 3000,
+						},
+					],
+				},
+			}),
+			supplier: buildSupplier(),
+		});
+
+		expect(doc.lines).toHaveLength(1);
+		expect(doc.lines[0]?.lineExtensionAmount).toBe(100);
+		expect(doc.allowanceCharges).toEqual([
+			{
+				chargeIndicator: true,
+				amount: 30,
+				reason: "Shipping",
+				taxCategory: { id: "S", percent: 21 },
+			},
+		]);
+		expect(doc.monetaryTotal.lineExtensionAmount).toBe(100);
+		expect(doc.monetaryTotal.chargeTotalAmount).toBe(30);
+		expect(doc.monetaryTotal.taxExclusiveAmount).toBe(130);
+		expect(doc.taxTotal.taxAmount).toBe(27.3);
+		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(157.3);
+	});
+
+	it("carries untaxed shipping in the lines' exempt category for a seller outside VAT", () => {
+		const doc = buildUblInvoiceDocument({
+			invoice: buildStripeInvoice({
+				subtotal: 10000,
+				total: 13000,
+				total_excluding_tax: 13000,
+				amount_due: 13000,
+				lines: linesData([
+					{ description: "Workshop", amount: 10000, quantity: 1, taxes: [] },
+				]),
+				shipping_cost: {
+					amount_subtotal: 3000,
+					amount_tax: 0,
+					amount_total: 3000,
+					taxes: [],
+				},
+			}),
+			supplier: buildSupplier({ vatStatus: "small_business" }),
+		});
+
+		// The exemption reason is stated once, in the VAT breakdown.
+		expect(doc.allowanceCharges?.[0]?.taxCategory).toEqual({ id: "E", percent: 0 });
+		expect(doc.taxTotal.subtotals).toHaveLength(1);
+		expect(doc.taxTotal.subtotals[0]?.category?.exemptionReason).toBeTruthy();
+		const xml = serializeUblInvoice(doc);
+		// Once on the line, once in the breakdown, not on the charge.
+		expect(xml.match(/<cbc:TaxExemptionReason>/g)).toHaveLength(2);
+		expect(xml).toContain("<cbc:ChargeTotalAmount");
+		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(130);
+	});
+
+	it("refuses a line whose tax the Stripe rate cannot explain", () => {
+		// 21% of 100.00 is 21.00, yet 10.50 was charged. Neither 21% nor a
+		// made-up 10.5% is true of this line, so no document is built.
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice({
+					total: 11050,
+					amount_due: 11050,
+					lines: linesData([
+						{
+							description: "Mismatched",
+							amount: 10000,
+							quantity: 1,
+							tax_amounts: [
+								{ amount: 1050, tax_rate: { percentage: 21 } },
+							],
+						},
+					]),
+				}),
+				supplier: buildSupplier(),
+			}),
+		).toThrow(/line 1: Stripe charged 10\.50 tax on 100\.00 under a 21% tax rate/);
+	});
+
+	it("refuses a taxed line that came without its tax rate", () => {
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice({
+					lines: linesData([
+						{
+							description: "Unexpanded",
+							amount: 10000,
+							quantity: 1,
+							taxes: [
+								{
+									amount: 2100,
+									tax_behavior: "exclusive",
+									tax_rate_details: { tax_rate: "txr_test" },
+								},
+							],
+						},
+					]),
+				}),
+				supplier: buildSupplier(),
+			}),
+		).toThrow(UblBuildError);
+	});
+
+	it("refuses an invoice whose lines were not all retrieved", () => {
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice({
+					lines: {
+						...linesData([
+							{
+								description: "First of many",
+								amount: 10000,
+								quantity: 1,
+								tax_amounts: [
+									{ amount: 2100, tax_rate: { percentage: 21 } },
+								],
+							},
+						]),
+						has_more: true,
+					},
+				}),
+				supplier: buildSupplier(),
+			}),
+		).toThrow(/more lines than were retrieved/);
+	});
+
+	it("refuses a document whose lines do not add up to Stripe's totals", () => {
+		// The lines say 100.00 + 21.00; Stripe says 200.00 + 42.00. Nothing is
+		// moved onto a line to close the gap.
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice({
+					subtotal: 20000,
+					total: 24200,
+					total_excluding_tax: 20000,
+				}),
+				supplier: buildSupplier(),
+			}),
+		).toThrow(
+			/total excluding VAT of the UBL document \(100\.00\) is not Stripe's \(200\.00\)/,
+		);
+	});
+
+	it("refuses a seller outside VAT whose Stripe invoice charged tax", () => {
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice(),
+				supplier: buildSupplier({ vatStatus: "small_business" }),
+			}),
+		).toThrow(/VAT category E at 0%: the tax charged \(21\.00\)/);
+	});
+
+	it("falls back to a single line when an untaxed invoice has no lines", () => {
+		const doc = buildUblInvoiceDocument({
+			invoice: buildStripeInvoice({
+				subtotal: 10000,
+				total: 10000,
 				total_excluding_tax: 10000,
 				description: "Consulting services",
 				lines: linesData([]),
@@ -567,7 +769,16 @@ describe("buildUblInvoiceDocument", () => {
 		expect(doc.lines).toHaveLength(1);
 		expect(doc.lines[0]?.description).toBe("Consulting services");
 		expect(doc.lines[0]?.lineExtensionAmount).toBe(100);
-		expect(doc.lines[0]?.taxCategory).toEqual({ id: "S", percent: 21 });
+		expect(doc.lines[0]?.taxCategory).toEqual({ id: "Z", percent: 0 });
+	});
+
+	it("refuses a taxed invoice with no lines: there is no rate to read", () => {
+		expect(() =>
+			buildUblInvoiceDocument({
+				invoice: buildStripeInvoice({ lines: linesData([]) }),
+				supplier: buildSupplier(),
+			}),
+		).toThrow(/carries tax but no line items/);
 	});
 
 	it("coerces all lines to exempt when the supplier is a franchise (small_business)", () => {
@@ -710,6 +921,9 @@ describe("buildUblCreditNoteDocument", () => {
 	it("reads the rate from tax_rate_details.tax_rate (real Stripe shape)", () => {
 		const doc = buildUblCreditNoteDocument({
 			creditNote: buildStripeCreditNote({
+				subtotal: 10000,
+				total: 1,
+				total_excluding_tax: 1,
 				lines: linesData(
 					[
 						{
@@ -883,10 +1097,9 @@ describe("prepaid amount (BT-113)", () => {
 		expect(doc.monetaryTotal.payableAmount).toBe(71);
 	});
 
-	it("snaps a settled document to the derived BT-112, not Stripe's total", () => {
-		// Derived VAT is 105.11 (BR-CO-17) against Stripe's reported 605.60 total.
-		// Passing Stripe's gross figure would leave 0.01 payable — positive, so
-		// BR-CO-25 would demand a due date again.
+	it("reports a settled document as paid in full, at Stripe's total", () => {
+		// 21% of 500.50 would be 105.11 and a 605.61 total; Stripe charged
+		// 605.60, the buyer paid 605.60, and nothing is left payable.
 		const doc = buildUblInvoiceDocument({
 			invoice: buildStripeInvoice({
 				subtotal: 50050,
@@ -900,15 +1113,15 @@ describe("prepaid amount (BT-113)", () => {
 						description: "Widget",
 						amount: 50050,
 						quantity: 1,
-						tax_amounts: [{ amount: 10510 }],
+						tax_amounts: [{ amount: 10510, tax_rate: { percentage: 21 } }],
 						discount_amounts: [],
 					},
 				]),
 			}),
 			supplier: buildSupplier(),
 		});
-		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(605.61);
-		expect(doc.monetaryTotal.prepaidAmount).toBe(605.61);
+		expect(doc.monetaryTotal.taxInclusiveAmount).toBe(605.6);
+		expect(doc.monetaryTotal.prepaidAmount).toBe(605.6);
 		expect(doc.monetaryTotal.payableAmount).toBe(0);
 		expect(doc.dueDate).toBeUndefined();
 	});

@@ -62,6 +62,32 @@ export const reconcileLinesToExclTotal = (
 const categoryKey = (category: UblTaxCategory): string =>
 	`${category.id ?? ""}:${category.percent ?? ""}`;
 
+/**
+ * BT-117 for one VAT category: the tax charged on its lines when known,
+ * `taxable × percent` otherwise. The charged figure is held to BR-CO-17 as the
+ * EN 16931 schematron tests it (strictly within one currency unit of
+ * `taxable × percent`, and exactly zero in a 0% category), so a document that
+ * would be rejected on the wire is refused here, by name.
+ */
+const categoryTaxAmount = (group: {
+	category: UblTaxCategory;
+	taxableAmount: number;
+	chargedTax: number | null;
+}): number => {
+	const percent = group.category.percent ?? 0;
+	const derived = roundCurrency((group.taxableAmount * percent) / 100);
+	const charged = group.chargedTax;
+	if (charged === null) return derived;
+	const accountedFor =
+		percent === 0 ? charged === 0 : Math.abs(charged - derived) < 1;
+	if (!accountedFor) {
+		throw new UblBuildError(
+			`VAT category ${group.category.id ?? "?"} at ${percent}%: the tax charged (${charged.toFixed(2)}) is not ${percent}% of the taxable amount (${group.taxableAmount.toFixed(2)})`,
+		);
+	}
+	return charged;
+};
+
 export interface BuildTaxTotalsResult {
 	taxTotal: UblTaxTotal;
 	monetaryTotal: UblMonetaryTotal;
@@ -83,6 +109,27 @@ export interface BuildTaxTotalsOptions {
 	 * BT-106 − BT-107 + BT-108 (BR-CO-13). Put the same array on the document.
 	 */
 	allowanceCharges?: UblAllowanceCharge[];
+	/**
+	 * The tax actually charged on each line, in the order of `lines`, when the
+	 * source system computed it (a payment processor's per-line tax). A VAT
+	 * category whose lines all carry one reports their sum as its tax amount
+	 * (BT-117) instead of `taxable × percent`, so the document states the tax
+	 * that was charged, to the cent. EN 16931 leaves room for it: BR-CO-17
+	 * accepts a category tax amount within one currency unit of
+	 * `taxable × percent`. A sum outside that room, or any tax charged in a 0%
+	 * category, throws: the lines cannot be said to carry that rate. A category
+	 * with a line that has no entry, or with a document-level allowance or
+	 * charge that has none in `allowanceChargeTaxAmounts`, is derived as before.
+	 */
+	lineTaxAmounts?: readonly (number | null | undefined)[];
+	/**
+	 * The tax actually charged on each of `allowanceCharges`, in their order,
+	 * signed as it enters the VAT total: positive on a charge, negative on an
+	 * allowance. With `lineTaxAmounts`, a category whose every line, allowance
+	 * and charge carries its tax reports the sum; without an entry here, a
+	 * category with an allowance or charge is derived.
+	 */
+	allowanceChargeTaxAmounts?: readonly (number | null | undefined)[];
 }
 
 /**
@@ -90,11 +137,9 @@ export interface BuildTaxTotalsOptions {
  * document monetary totals.
  *
  * Each VAT category's tax amount is **derived** as `taxable × percent / 100`,
- * rounded to two decimals (EN 16931 BR-CO-17), rather than summed from the
- * upstream per-line tax cents. This guarantees the breakdown is internally
- * consistent and passes validation; it can differ by a cent from the figure a
- * payment processor reported, which is an unavoidable artifact of representing
- * a cents-rounded system as a rate-based VAT breakdown.
+ * rounded to two decimals (EN 16931 BR-CO-17). That figure can differ by a
+ * cent from what a system that taxes line by line really charged; pass
+ * `lineTaxAmounts` to report the charged tax instead.
  *
  * `payableAmount` is derived per BR-CO-16 (`BT-112 − BT-113 + BT-114`) so the
  * invariant holds by construction. The result is *not* clamped: a prepayment
@@ -102,18 +147,22 @@ export interface BuildTaxTotalsOptions {
  * overpayment rather than hiding it.
  *
  * @throws {UblBuildError} for a line, allowance or charge without a
- * `taxCategory` — there is no VAT breakdown to put it in.
+ * `taxCategory` — there is no VAT breakdown to put it in — and for
+ * `lineTaxAmounts` that a category's rate cannot account for.
  */
 export const buildTaxTotals = (
 	lines: UblLine[],
 	options?: BuildTaxTotalsOptions,
 ): BuildTaxTotalsResult => {
+	// `chargedTax` stays a number only while every contributor to the category
+	// came with the tax charged on it; one without turns it to null for good.
 	const groups = new Map<
 		string,
-		{ category: UblTaxCategory; taxableAmount: number }
+		{ category: UblTaxCategory; taxableAmount: number; chargedTax: number | null }
 	>();
+	const lineTaxAmounts = options?.lineTaxAmounts;
 
-	for (const line of lines) {
+	for (const [index, line] of lines.entries()) {
 		if (!line.taxCategory) {
 			throw new UblBuildError(
 				`Line ${line.id} has no taxCategory (BT-151); cannot build the VAT breakdown`,
@@ -123,8 +172,14 @@ export const buildTaxTotals = (
 		const current = groups.get(key) ?? {
 			category: line.taxCategory,
 			taxableAmount: 0,
+			chargedTax: lineTaxAmounts ? 0 : null,
 		};
 		current.taxableAmount = roundCurrency(current.taxableAmount + lineNet(line));
+		const charged = lineTaxAmounts?.[index];
+		current.chargedTax =
+			current.chargedTax === null || charged == null
+				? null
+				: roundCurrency(current.chargedTax + charged);
 		groups.set(key, current);
 	}
 	const allowanceCharges = options?.allowanceCharges ?? [];
@@ -135,20 +190,24 @@ export const buildTaxTotals = (
 			);
 		}
 		const key = categoryKey(item.taxCategory);
+		const charged = options?.allowanceChargeTaxAmounts?.[index];
 		const current = groups.get(key) ?? {
 			category: item.taxCategory,
 			taxableAmount: 0,
+			chargedTax: charged == null ? null : 0,
 		};
 		const signed = item.chargeIndicator ? (item.amount ?? 0) : -(item.amount ?? 0);
 		current.taxableAmount = roundCurrency(current.taxableAmount + signed);
+		current.chargedTax =
+			current.chargedTax === null || charged == null
+				? null
+				: roundCurrency(current.chargedTax + charged);
 		groups.set(key, current);
 	}
 
 	const subtotals: UblTaxSubtotal[] = Array.from(groups.values()).map((group) => ({
 		taxableAmount: group.taxableAmount,
-		taxAmount: roundCurrency(
-			(group.taxableAmount * (group.category.percent ?? 0)) / 100,
-		),
+		taxAmount: categoryTaxAmount(group),
 		category: group.category,
 	}));
 

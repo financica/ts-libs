@@ -27,20 +27,17 @@ import Stripe from "stripe";
 import {
 	buildUblInvoiceFromStripeInvoice,
 	buildPdfAttachment,
+	retrieveStripeInvoiceForUbl,
 	type UblSupplier,
 } from "@financica/stripe-ubl";
 import { ScradaApiClient } from "@financica/scrada-client";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-// 1. Retrieve the invoice with the right `expand` so per-line VAT info is
-//    available under `tax_amounts` or `taxes` (Stripe exposes either; both are read).
-const invoice = await stripe.invoices.retrieve(invoiceId, {
-	expand: [
-		"lines.data.tax_amounts.tax_rate",
-		"lines.data.taxes.tax_rate_details.tax_rate",
-	],
-});
+// 1. Retrieve the invoice with its tax rates expanded and all of its lines
+//    (Stripe returns the first ten with the invoice). Without either, the
+//    builder refuses the invoice.
+const invoice = await retrieveStripeInvoiceForUbl(stripe, invoiceId);
 
 // 2. Resolve the supplier from your own data store.
 const supplier: UblSupplier = {
@@ -113,15 +110,18 @@ auditLog(sanitizeUblDocumentForAudit(doc)); // redacts attachment base64Content
 const ubl = serializeUblInvoice(doc);
 ```
 
-## What gets reconciled
+## Stripe's figures, or no document
 
-Stripe sometimes reports per-line tax differently from the document header (rounding, distributed coupons, prorations). This library reconciles those into a UBL document that is internally consistent and EN 16931-conformant:
+Every amount and rate in the document is Stripe's own. Nothing is estimated, rounded again or adjusted, and a document that cannot be built that way throws `UblBuildError` instead of going out approximately right:
 
-- **Line nets** are reconciled against Stripe's authoritative `total_excluding_tax`; any sub-cent difference is pushed into the largest line (BR-CO-13 / BR-S-08 stay consistent bottom-up).
-- **The VAT breakdown** is grouped by `(category, rate)`, and each category's tax amount is **derived** as `taxable × rate / 100` rounded to two decimals (BR-CO-17), not summed from upstream tax cents. This can differ by a cent from the figure Stripe reported: a cents-rounded system cannot always be re-expressed as a rate-based VAT breakdown without drift.
-- **Per-line VAT**: Stripe exposes per-line VAT under `tax_amounts` or `taxes`; both are read, falling back from `tax_amounts` to `taxes` when only the latter is populated, so the rate is not silently lost.
-- **Discounted lines** use the post-discount net as both the VAT base and the line net, so a discounted standard-rated line keeps its true rate (e.g. 21%, not 14.70%). Line discounts are folded into the net rather than emitted as a `cac:AllowanceCharge`.
-- **Fully-discounted lines** read the rate from the expanded `tax_rate.percentage` so a 100%-discounted standard-rated line stays category `S` instead of collapsing to zero-rated.
+- **Totals.** The finished net (BT-109), VAT (BT-110) and gross (BT-112) are held against `total_excluding_tax`, `total - total_excluding_tax` and `total`, to the cent. A difference is an error naming the total, never something moved onto a line.
+- **VAT rates** come from the Stripe tax rate (`effective_percentage` when Stripe Tax reports one, `percentage` otherwise), never from tax over net: 13.02 on 61.98 is 21.0068%, and 21.01% is not a rate. On a standard-rated line, `net × rate` must be the tax Stripe charged within a cent. A taxed line without its expanded tax rate, or with a rate that does not account for its tax, is refused.
+- **VAT amounts.** The breakdown is grouped by `(category, rate)` and each category's tax amount is the sum of the tax Stripe charged on its lines, not `taxable × rate`. Stripe taxes line by line and works a tax-inclusive price back from the gross (69.00 is 57.02 + 11.98, where 21% of 57.02 is 11.97); EN 16931 allows for it (BR-CO-17 accepts a category tax within one currency unit of `taxable × rate`).
+- **Every line.** Stripe returns ten lines with a document. `retrieveStripeInvoiceForUbl` and `retrieveStripeCreditNoteForUbl` page through the rest; a document that still `has_more` is refused.
+- **Shipping.** A Stripe `shipping_cost` is a document-level charge (`cac:AllowanceCharge`, "Shipping") in the VAT category of its own tax rate.
+- **Discounted lines** use the post-discount net as both the VAT base and the line net. Line discounts are folded into the net rather than emitted as a `cac:AllowanceCharge`.
+- **Tax-inclusive lines** have their VAT taken out of `amount`, which is Stripe's own `taxable_amount`.
+- **Per-line VAT** is read from `tax_amounts` or `taxes`, whichever the Stripe API version populates.
 
 ## Settled amounts (BT-113)
 

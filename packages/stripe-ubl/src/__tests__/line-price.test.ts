@@ -147,11 +147,11 @@ describe("R120 line pricing", () => {
 						description: "Discounted item",
 						amount: 100000,
 						quantity: 3,
-						tax_amounts: [{ amount: 1400 }],
+						tax_amounts: [{ amount: 14000, tax_rate: { percentage: 21 } }],
 						discount_amounts: [{ amount: 33333 }],
 					},
 				],
-				{ subtotal: 100000, total: 68067, total_excluding_tax: 66667 },
+				{ subtotal: 100000, total: 80667, total_excluding_tax: 66667 },
 			),
 		);
 

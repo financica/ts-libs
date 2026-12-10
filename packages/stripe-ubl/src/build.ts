@@ -2,7 +2,6 @@ import {
 	buildSupplierParty,
 	buildTaxTotals,
 	centsToDecimal,
-	reconcileLinesToExclTotal,
 	coerceLinesForSupplierVatStatus,
 	serializeUblInvoice,
 	UblBuildError,
@@ -13,7 +12,11 @@ import {
 	type UblSupplier,
 } from "@financica/ubl/build";
 import type Stripe from "stripe";
-import { buildCreditNoteLines, buildInvoiceLines } from "./lines";
+import {
+	buildCreditNoteLineEntries,
+	buildInvoiceLineEntries,
+	type StripeUblLine,
+} from "./lines";
 import { buildCustomerPartyFromStripeInvoice } from "./party";
 import {
 	resolveCreditNoteSettledCents,
@@ -21,7 +24,9 @@ import {
 	resolvePrepaidAmount,
 } from "./settlement";
 import { isoDateFromUnixSeconds, resolveInvoicePeriod } from "./period";
+import { buildShippingCharge, type StripeUblShippingCharge } from "./shipping";
 import { normalizeString, toNumber } from "./utils";
+import { assertAllLinesRetrieved, assertTotalsMatchStripe } from "./verify";
 
 const validateCurrency = (currency: string): string => {
 	const upper = currency.toUpperCase();
@@ -48,35 +53,89 @@ const requireDocumentNumber = (document: {
 	return number;
 };
 
-const authoritativeExclVat = (
-	totalExcludingTax: number | null | undefined,
-): number | null =>
-	totalExcludingTax != null ? centsToDecimal(totalExcludingTax) : null;
-
 /**
- * Build the VAT breakdown and monetary totals, folding in BT-113 when the
- * document is partly or fully settled.
+ * Build the lines' VAT breakdown and monetary totals, folding in BT-113 when
+ * the document is partly or fully settled, and hold the result against
+ * Stripe's own totals.
+ *
+ * The VAT of each category is the tax Stripe charged on its lines, not
+ * `taxable × rate`: Stripe taxes line by line, and on a tax-inclusive price
+ * works back from the gross, so the two differ by a cent often enough (69.00
+ * inclusive is 57.02 + 11.98, where 21% of 57.02 is 11.97).
  *
  * The prepaid figure is fed back through `buildTaxTotals` rather than having
  * `payableAmount` adjusted here, so BR-CO-16
  * (BT-115 = BT-112 − BT-113 + BT-114) stays owned by one place. That needs
  * BT-112 up front to resolve the fully-settled case, hence the two passes; both
  * are pure.
+ *
+ * @throws {UblBuildError} when the totals are not Stripe's to the cent.
  */
-const buildTotalsWithSettlement = (
-	lines: UblLine[],
-	settledCents: number,
-	grossCents: number,
-) => {
-	const totals = buildTaxTotals(lines);
+const buildVerifiedTotals = (params: {
+	label: string;
+	lines: UblLine[];
+	entries: StripeUblLine[];
+	shipping: StripeUblShippingCharge | null;
+	settledCents: number;
+	totalCents: number;
+	totalExcludingTaxCents: number | null | undefined;
+}) => {
+	const { label, lines, entries, shipping, settledCents, totalCents } = params;
+	const charged = {
+		lineTaxAmounts: entries.map((entry) => centsToDecimal(entry.taxCents)),
+		...(shipping
+			? {
+					allowanceCharges: [shipping.charge],
+					allowanceChargeTaxAmounts: [centsToDecimal(shipping.taxCents)],
+				}
+			: {}),
+	};
+	const unsettled = buildTaxTotals(lines, charged);
 	const prepaidAmount = resolvePrepaidAmount({
 		settledCents,
-		grossCents,
-		taxInclusiveAmount: totals.monetaryTotal.taxInclusiveAmount ?? 0,
+		grossCents: totalCents,
+		taxInclusiveAmount: unsettled.monetaryTotal.taxInclusiveAmount ?? 0,
 	});
-	return prepaidAmount === undefined
-		? totals
-		: buildTaxTotals(lines, { prepaidAmount });
+	const totals =
+		prepaidAmount === undefined
+			? unsettled
+			: buildTaxTotals(lines, { ...charged, prepaidAmount });
+	assertTotalsMatchStripe({
+		label,
+		taxTotal: totals.taxTotal,
+		monetaryTotal: totals.monetaryTotal,
+		totalCents,
+		totalExcludingTaxCents: params.totalExcludingTaxCents,
+	});
+	return totals;
+};
+
+/**
+ * The document's shipping charge. When the supplier charges no VAT,
+ * `coerceLinesForSupplierVatStatus` moved every line to one exempt category
+ * and the charge joins them there. It takes the category and rate without the
+ * exemption reason: the reason is stated once, in the VAT breakdown, which
+ * reads it off the lines (UBL-CR-481 flags it on a charge).
+ */
+const resolveShippingCharge = (
+	label: string,
+	shippingCost: Parameters<typeof buildShippingCharge>[1],
+	supplier: UblSupplier,
+	lines: UblLine[],
+): StripeUblShippingCharge | null => {
+	const shipping = buildShippingCharge(label, shippingCost);
+	if (!shipping) return null;
+	const category =
+		supplier.vatStatus === "subject"
+			? shipping.charge.taxCategory
+			: lines[0]?.taxCategory;
+	return {
+		...shipping,
+		charge: {
+			...shipping.charge,
+			taxCategory: { id: category?.id, percent: category?.percent },
+		},
+	};
 };
 
 export interface BuildUblInvoiceParams {
@@ -104,9 +163,13 @@ export interface BuildUblInvoiceParams {
  * Build a Peppol BIS Billing 3.0 invoice {@link UblInvoice} from a
  * `Stripe.Invoice`.
  *
- * Line nets are reconciled against Stripe's authoritative
- * `invoice.total_excluding_tax`, and the VAT breakdown is derived from the
- * reconciled lines (see {@link buildTaxTotals}).
+ * Every amount and rate is Stripe's own. The finished totals are held against
+ * `invoice.total` and `invoice.total_excluding_tax`, and nothing is adjusted
+ * to make them agree.
+ *
+ * @throws {UblBuildError} for a draft (no number), a document whose lines were
+ * not all retrieved, a line whose VAT rate Stripe's figures do not establish,
+ * and totals that are not Stripe's to the cent.
  */
 export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoice => {
 	const { invoice, supplier, attachment } = params;
@@ -121,20 +184,31 @@ export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoi
 
 	const buyer = buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint);
 
-	let lines = coerceLinesForSupplierVatStatus(
-		buildInvoiceLines(invoice),
+	const id = requireDocumentNumber(invoice);
+	const label = `Stripe invoice ${id}`;
+	assertAllLinesRetrieved(label, invoice.lines);
+	const entries = buildInvoiceLineEntries(invoice);
+	const lines = coerceLinesForSupplierVatStatus(
+		entries.map((entry) => entry.line),
 		supplier.vatStatus,
 		supplier.countryCode,
 	);
-	const authExcl = authoritativeExclVat(invoice.total_excluding_tax);
-	if (authExcl != null) lines = reconcileLinesToExclTotal(lines, authExcl);
-	const { taxTotal, monetaryTotal } = buildTotalsWithSettlement(
+	const shipping = resolveShippingCharge(
+		label,
+		invoice.shipping_cost,
+		supplier,
 		lines,
-		resolveInvoiceSettledCents(invoice),
-		toNumber(invoice.total),
 	);
+	const { taxTotal, monetaryTotal } = buildVerifiedTotals({
+		label,
+		lines,
+		entries,
+		shipping,
+		settledCents: resolveInvoiceSettledCents(invoice),
+		totalCents: toNumber(invoice.total),
+		totalExcludingTaxCents: invoice.total_excluding_tax,
+	});
 
-	const id = requireDocumentNumber(invoice);
 	return {
 		documentType: "Invoice",
 		id,
@@ -163,6 +237,7 @@ export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoi
 		seller: buildSupplierParty(supplier),
 		buyer,
 		lines,
+		...(shipping ? { allowanceCharges: [shipping.charge] } : {}),
 		taxTotal,
 		monetaryTotal,
 		attachments: attachment ? [attachment] : [],
@@ -214,23 +289,34 @@ export const buildUblCreditNoteDocument = (
 
 	const buyer = buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint);
 
-	let lines = coerceLinesForSupplierVatStatus(
-		buildCreditNoteLines(
-			creditNote,
-			normalizeString(invoice.description) ?? "Credit note",
-		),
+	const id = requireDocumentNumber(creditNote);
+	const label = `Stripe credit note ${id}`;
+	assertAllLinesRetrieved(label, creditNote.lines);
+	const entries = buildCreditNoteLineEntries(
+		creditNote,
+		normalizeString(invoice.description) ?? "Credit note",
+	);
+	const lines = coerceLinesForSupplierVatStatus(
+		entries.map((entry) => entry.line),
 		supplier.vatStatus,
 		supplier.countryCode,
 	);
-	const authExcl = authoritativeExclVat(creditNote.total_excluding_tax);
-	if (authExcl != null) lines = reconcileLinesToExclTotal(lines, authExcl);
-	const { taxTotal, monetaryTotal } = buildTotalsWithSettlement(
+	const shipping = resolveShippingCharge(
+		label,
+		creditNote.shipping_cost,
+		supplier,
 		lines,
-		resolveCreditNoteSettledCents(creditNote),
-		toNumber(creditNote.total),
 	);
+	const { taxTotal, monetaryTotal } = buildVerifiedTotals({
+		label,
+		lines,
+		entries,
+		shipping,
+		settledCents: resolveCreditNoteSettledCents(creditNote),
+		totalCents: toNumber(creditNote.total),
+		totalExcludingTaxCents: creditNote.total_excluding_tax,
+	});
 
-	const id = requireDocumentNumber(creditNote);
 	return {
 		documentType: "CreditNote",
 		id,
@@ -249,6 +335,7 @@ export const buildUblCreditNoteDocument = (
 		seller: buildSupplierParty(supplier),
 		buyer,
 		lines,
+		...(shipping ? { allowanceCharges: [shipping.charge] } : {}),
 		taxTotal,
 		monetaryTotal,
 		attachments: attachment ? [attachment] : [],

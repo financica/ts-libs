@@ -4,7 +4,9 @@ import {
 	deriveUnitPrice,
 	resolveTaxCategoryFromTaxAmounts,
 	roundCurrency,
+	UblBuildError,
 	type UblLine,
+	type UblTaxCategory,
 } from "@financica/ubl/build";
 import type Stripe from "stripe";
 import {
@@ -26,30 +28,59 @@ import { normalizeString, toNumber } from "./utils";
 // Line-level discounts are folded into the net amount rather than emitted as a
 // separate `cac:AllowanceCharge`, which would require its own reason code under
 // EN 16931.
+//
+// Nothing here is estimated. A line's net and tax are Stripe's cents, and its
+// VAT rate is the rate on Stripe's tax rate object. Where Stripe's figures do
+// not say what the rate is, or contradict it, the line cannot be built and
+// `UblBuildError` says why: a document that is not sent can be fixed, one that
+// states a rate or an amount Stripe never had cannot be taken back.
+
+/**
+ * A UBL line with the tax Stripe charged on it, in cents. The tax is not part
+ * of the line in UBL (BT-117 is per VAT category), but the categories' tax
+ * amounts are summed from it.
+ */
+export interface StripeUblLine {
+	line: UblLine;
+	taxCents: number;
+}
+
+type LineTaxAmount = {
+	amount: number;
+	taxability_reason?: string | null;
+	tax_rate_percentage?: number | null;
+};
 
 /**
  * The single synthetic line used when a Stripe document has no line items, so
  * the UBL document still has at least one line that reconciles with the header.
+ * Only an untaxed document can take it: with no lines there is no tax rate to
+ * read, and a rate worked out as tax over net is not a rate (21.01%).
  */
 const buildFallbackLine = (params: {
+	label: string;
 	description: string;
 	taxBaseCents: number;
 	taxCents: number;
-}): UblLine => {
-	const { description, taxBaseCents, taxCents } = params;
-	const vatPercentage =
-		taxBaseCents > 0 && taxCents > 0
-			? roundCurrency((taxCents / taxBaseCents) * 100)
-			: 0;
+}): StripeUblLine => {
+	const { label, description, taxBaseCents, taxCents } = params;
+	if (taxCents !== 0) {
+		throw new UblBuildError(
+			`${label} carries tax but no line items, so its VAT rate is unknown`,
+		);
+	}
 	const net = centsToDecimal(taxBaseCents);
 	return {
-		id: "1",
-		description,
-		quantity: 1,
-		unitCode: DEFAULT_UNIT_CODE,
-		lineExtensionAmount: net,
-		unitPrice: net,
-		taxCategory: resolveTaxCategoryFromTaxAmounts([], vatPercentage),
+		line: {
+			id: "1",
+			description,
+			quantity: 1,
+			unitCode: DEFAULT_UNIT_CODE,
+			lineExtensionAmount: net,
+			unitPrice: net,
+			taxCategory: resolveTaxCategoryFromTaxAmounts([], 0),
+		},
+		taxCents: 0,
 	};
 };
 
@@ -57,9 +88,7 @@ const buildFallbackLine = (params: {
  * The rate Stripe says it applied to a line: the sum of its taxes' rates, or
  * `null` when any of them arrived without its expanded `tax_rate`.
  */
-const declaredVatPercentage = (
-	taxAmounts: { tax_rate_percentage?: number | null }[],
-): number | null => {
+const declaredVatPercentage = (taxAmounts: LineTaxAmount[]): number | null => {
 	let total = 0;
 	for (const ta of taxAmounts) {
 		if (ta.tax_rate_percentage == null) return null;
@@ -68,39 +97,49 @@ const declaredVatPercentage = (
 	return roundCurrency(total);
 };
 
+const formatCents = (cents: number): string => (cents / 100).toFixed(2);
+
 /**
- * VAT percentage of a line (BT-152).
+ * VAT category and rate of a line (BT-151, BT-152).
  *
- * The rate is the one on the Stripe tax rate, not the ratio of the line's tax
- * to its net: both are whole cents, so the ratio drifts off the real rate on
- * small amounts (13.02 on 61.98 is 21.0068%, a 21.01% that exists nowhere) and
- * splits one rate into several VAT breakdowns. The ratio is only the answer
- * when Stripe's rate cannot explain the tax it charged, within a cent of
- * rounding, or was not expanded: then the document must at least carry the
- * VAT that was really charged.
+ * The rate is the one on the Stripe tax rate, never the ratio of the line's
+ * tax to its net: both are whole cents, so the ratio drifts off the real rate
+ * on small amounts (13.02 on 61.98 is 21.0068%, a 21.01% that exists nowhere)
+ * and splits one rate into several VAT breakdowns.
  *
- * When the tax or the net is zero or negative there is no ratio to take (a
- * 100% discounted line, a proration credit), and the Stripe rate stands.
+ * The rate is then held against the tax Stripe charged: on a standard-rated
+ * line, `net × rate` must be that tax within a cent of rounding. A rate that
+ * fails this is not the one that was applied (a nominal rate on a partly
+ * taxable product, a tax edited after the fact), and there is no honest
+ * second guess, so the line is refused.
+ *
+ * @throws {UblBuildError} when the tax rate was not expanded on a taxed line,
+ * or does not account for the tax charged.
  */
-const deriveVatPercentage = (
-	taxAmounts: { amount: number; tax_rate_percentage?: number | null }[],
+export const resolveLineTaxCategory = (
+	label: string,
+	taxAmounts: LineTaxAmount[],
 	netCents: number,
-): number => {
-	if (taxAmounts.length === 0) return 0;
-	const totalTaxCents = taxAmounts.reduce((sum, ta) => sum + ta.amount, 0);
+): UblTaxCategory => {
+	if (taxAmounts.length === 0) return resolveTaxCategoryFromTaxAmounts([], 0);
+	const taxCents = taxAmounts.reduce((sum, ta) => sum + ta.amount, 0);
 	const declared = declaredVatPercentage(taxAmounts);
-	if (totalTaxCents > 0 && netCents > 0) {
-		if (
-			declared != null &&
-			Math.abs((netCents * declared) / 100 - totalTaxCents) <= 1
-		) {
-			return declared;
+	if (declared === null) {
+		if (taxCents !== 0) {
+			throw new UblBuildError(
+				`${label}: Stripe returned ${formatCents(taxCents)} tax without its tax rate, so the VAT rate is unknown (retrieve the document with its tax rates expanded)`,
+			);
 		}
-		return roundCurrency((totalTaxCents / netCents) * 100);
+		return resolveTaxCategoryFromTaxAmounts(taxAmounts, 0);
 	}
-	if (declared != null) return declared;
-	const firstWithRate = taxAmounts.find((ta) => ta.tax_rate_percentage != null);
-	return firstWithRate?.tax_rate_percentage ?? 0;
+	const category = resolveTaxCategoryFromTaxAmounts(taxAmounts, declared);
+	const percent = category.percent ?? 0;
+	if (percent > 0 && Math.abs((netCents * percent) / 100 - taxCents) > 1) {
+		throw new UblBuildError(
+			`${label}: Stripe charged ${formatCents(taxCents)} tax on ${formatCents(netCents)} under a ${percent}% tax rate, which is not ${percent}%`,
+		);
+	}
+	return category;
 };
 
 /**
@@ -112,17 +151,14 @@ const signedQuantity = (quantity: number, netCents: number): number =>
 	netCents < 0 ? -quantity : quantity;
 
 /**
- * Convert `Stripe.Invoice` line items into {@link UblLine}s.
+ * {@link buildInvoiceLines} with the tax Stripe charged on each line.
  *
  * When the invoice has no line items (e.g. an out-of-band invoice), falls back
  * to a single synthetic line driven by `invoice.total_excluding_tax` so the
  * document still has at least one line and reconciles with the header total.
  */
-export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] => {
-	const invoiceTaxCents =
-		invoice.total_excluding_tax != null
-			? invoice.total - invoice.total_excluding_tax
-			: 0;
+export const buildInvoiceLineEntries = (invoice: Stripe.Invoice): StripeUblLine[] => {
+	const label = `Stripe invoice ${invoice.number ?? invoice.id}`;
 	const stripeLines = invoice.lines?.data ?? [];
 
 	if (stripeLines.length === 0) {
@@ -131,9 +167,13 @@ export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] => {
 		// post-line-discount.
 		return [
 			buildFallbackLine({
+				label,
 				description: normalizeString(invoice.description) ?? "Invoice",
 				taxBaseCents: invoice.total_excluding_tax ?? invoice.subtotal,
-				taxCents: invoiceTaxCents,
+				taxCents:
+					invoice.total_excluding_tax != null
+						? invoice.total - invoice.total_excluding_tax
+						: 0,
 			}),
 		];
 	}
@@ -143,11 +183,9 @@ export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] => {
 		// Stripe's `line.amount` is the GROSS amount — pre-discount, and including
 		// the VAT under a tax-inclusive rate — and it sums to `invoice.subtotal`.
 		// The taxable base is `line.amount - discount_amounts - inclusive tax`, and
-		// Stripe computes the line's tax on that net base. So both the VAT rate and
-		// the line's net total must be derived from the net, not the gross —
-		// otherwise a discounted line reports the wrong rate (e.g. 14.70% instead
-		// of 21%), an inclusive 25% line reports 20%, and the net total won't
-		// reconcile with the header total.
+		// Stripe computes the line's tax on that net base, so the line's net total
+		// is that base: otherwise an inclusive 25% line carries its own VAT in its
+		// net, and the net total won't reconcile with the header total.
 		const discountCents = getInvoiceLineDiscountAmountCents(line);
 		const grossCents = line.amount;
 		const netCents =
@@ -156,42 +194,57 @@ export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] => {
 		const taxAmounts = getInvoiceLineTaxAmounts(line);
 		const price = deriveUnitPrice(Math.abs(netTotal), quantity);
 
-		const vatPercentage = deriveVatPercentage(taxAmounts, netCents);
-
 		return {
-			id: String(index + 1),
-			description: normalizeString(line.description) ?? `Line ${index + 1}`,
-			quantity: signedQuantity(quantity, netCents),
-			unitCode: DEFAULT_UNIT_CODE,
-			lineExtensionAmount: netTotal,
-			unitPrice: price.unitPrice,
-			baseQuantity: price.baseQuantity,
-			// BT-134/BT-135. Kept per line, not folded into the document period:
-			// a proration covers a different window than the rest of the invoice,
-			// and that difference is the whole reason the line exists.
-			invoicePeriod: toUblPeriod(line.period?.start, line.period?.end),
-			taxCategory: resolveTaxCategoryFromTaxAmounts(taxAmounts, vatPercentage),
+			line: {
+				id: String(index + 1),
+				description: normalizeString(line.description) ?? `Line ${index + 1}`,
+				quantity: signedQuantity(quantity, netCents),
+				unitCode: DEFAULT_UNIT_CODE,
+				lineExtensionAmount: netTotal,
+				unitPrice: price.unitPrice,
+				baseQuantity: price.baseQuantity,
+				// BT-134/BT-135. Kept per line, not folded into the document period:
+				// a proration covers a different window than the rest of the invoice,
+				// and that difference is the whole reason the line exists.
+				invoicePeriod: toUblPeriod(line.period?.start, line.period?.end),
+				taxCategory: resolveLineTaxCategory(
+					`${label}, line ${index + 1}`,
+					taxAmounts,
+					netCents,
+				),
+			},
+			taxCents: taxAmounts.reduce((sum, ta) => sum + ta.amount, 0),
 		};
 	});
 };
 
-/** Convert `Stripe.CreditNote` line items into {@link UblLine}s. */
-export const buildCreditNoteLines = (
+/**
+ * Convert `Stripe.Invoice` line items into {@link UblLine}s.
+ *
+ * @throws {UblBuildError} for a line whose VAT rate Stripe's figures do not
+ * establish (see the note at the top of this file).
+ */
+export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] =>
+	buildInvoiceLineEntries(invoice).map((entry) => entry.line);
+
+/** {@link buildCreditNoteLines} with the tax Stripe charged on each line. */
+export const buildCreditNoteLineEntries = (
 	creditNote: Stripe.CreditNote,
 	fallbackItemName: string,
-): UblLine[] => {
-	const creditNoteTaxCents =
-		creditNote.total_excluding_tax != null
-			? creditNote.total - creditNote.total_excluding_tax
-			: 0;
+): StripeUblLine[] => {
+	const label = `Stripe credit note ${creditNote.number ?? creditNote.id}`;
 	const stripeLines = creditNote.lines?.data ?? [];
 
 	if (stripeLines.length === 0) {
 		return [
 			buildFallbackLine({
+				label,
 				description: normalizeString(creditNote.memo) ?? fallbackItemName,
 				taxBaseCents: creditNote.total_excluding_tax ?? creditNote.subtotal,
-				taxCents: creditNoteTaxCents,
+				taxCents:
+					creditNote.total_excluding_tax != null
+						? creditNote.total - creditNote.total_excluding_tax
+						: 0,
 			}),
 		];
 	}
@@ -206,17 +259,34 @@ export const buildCreditNoteLines = (
 		const netTotal = centsToDecimal(netCents);
 		const taxAmounts = getCreditNoteLineTaxAmounts(line);
 		const price = deriveUnitPrice(Math.abs(netTotal), quantity);
-		const vatPercentage = deriveVatPercentage(taxAmounts, netCents);
 
 		return {
-			id: String(index + 1),
-			description: normalizeString(line.description) ?? `Line ${index + 1}`,
-			quantity: signedQuantity(quantity, netCents),
-			unitCode: DEFAULT_UNIT_CODE,
-			lineExtensionAmount: netTotal,
-			unitPrice: price.unitPrice,
-			baseQuantity: price.baseQuantity,
-			taxCategory: resolveTaxCategoryFromTaxAmounts(taxAmounts, vatPercentage),
+			line: {
+				id: String(index + 1),
+				description: normalizeString(line.description) ?? `Line ${index + 1}`,
+				quantity: signedQuantity(quantity, netCents),
+				unitCode: DEFAULT_UNIT_CODE,
+				lineExtensionAmount: netTotal,
+				unitPrice: price.unitPrice,
+				baseQuantity: price.baseQuantity,
+				taxCategory: resolveLineTaxCategory(
+					`${label}, line ${index + 1}`,
+					taxAmounts,
+					netCents,
+				),
+			},
+			taxCents: taxAmounts.reduce((sum, ta) => sum + ta.amount, 0),
 		};
 	});
 };
+
+/**
+ * Convert `Stripe.CreditNote` line items into {@link UblLine}s.
+ *
+ * @throws {UblBuildError} as {@link buildInvoiceLines} does.
+ */
+export const buildCreditNoteLines = (
+	creditNote: Stripe.CreditNote,
+	fallbackItemName: string,
+): UblLine[] =>
+	buildCreditNoteLineEntries(creditNote, fallbackItemName).map((entry) => entry.line);

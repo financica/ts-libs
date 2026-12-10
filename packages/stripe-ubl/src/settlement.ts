@@ -54,20 +54,17 @@ export interface ResolvePrepaidAmountParams {
 	settledCents: number;
 	/** Stripe's own gross document total, in cents. */
 	grossCents: number;
-	/** BT-112 as *derived* by `buildTaxTotals` from the reconciled lines. */
+	/** BT-112 as built by `buildTaxTotals` from the lines. */
 	taxInclusiveAmount: number;
 }
 
 /**
  * Resolve BT-113 for `buildTaxTotals`, or `undefined` when nothing is settled.
  *
- * A fully-settled document snaps to the **derived** `taxInclusiveAmount` rather
- * than Stripe's gross total. The two can differ by a cent: BT-112 is rebuilt
- * from the reconciled lines with each VAT category's tax derived as
- * `taxable × rate` (BR-CO-17), not summed from Stripe's tax cents. Passing
- * Stripe's figure would leave a settled document reporting a payable amount of
- * ±0.01 instead of exactly 0 — and a positive 0.01 re-triggers BR-CO-25's
- * demand for a due date, which is the whole thing being fixed.
+ * A fully-settled document takes the document's own `taxInclusiveAmount`
+ * (BT-112), so it reports a payable amount of exactly 0. BT-112 is Stripe's
+ * gross total (the build refuses a document where it is not), so this is the
+ * amount that was paid.
  *
  * Snapping means a genuine overpayment (`settledCents > grossCents`) reports 0
  * rather than a negative payable amount. Stripe does not let an invoice be

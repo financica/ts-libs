@@ -1,5 +1,22 @@
 # Changelog
 
+## 6.0.0
+
+Every amount and rate in the document is now Stripe's own, and a document that cannot be built that way is refused instead of approximated.
+
+### Changed
+
+- **BREAKING: the totals are held against Stripe's, and nothing is adjusted to make them agree.** After building, the net (BT-109), VAT (BT-110) and gross (BT-112) must equal `total_excluding_tax`, `total - total_excluding_tax` and `total` to the cent, or `UblBuildError` names the total that differs. The line nets are no longer reconciled by moving a difference onto the largest line: that hid a truncated line list and a shipping cost as an inflated line.
+- **BREAKING: the VAT amounts are the tax Stripe charged.** Each VAT category's tax amount (BT-117) is the sum of Stripe's tax on its lines, not `taxable × rate`. The two differ by a cent on tax-inclusive prices and on invoices taxed line by line, which made the document's total differ from the invoice's.
+- **BREAKING: a VAT rate is never worked out from amounts.** A standard-rated line takes the rate of its Stripe tax rate, and `net × rate` must be the tax charged within a cent. A taxed line that arrives without its expanded tax rate, a rate that does not account for the tax, and a taxed document with no line items all throw `UblBuildError`; each used to get tax over net as its rate.
+- **BREAKING: a document whose lines were not all retrieved is refused.** Stripe returns ten lines with a document. `retrieveStripeInvoiceForUbl` and `retrieveStripeCreditNoteForUbl` now page through the rest, and the builders throw when `lines.has_more` is still set. An invoice with more than ten lines used to go out with its first ten, the largest of them carrying the amount of all the others.
+- Requires `@financica/ubl` `^0.21.0`.
+
+### Added
+
+- **A Stripe shipping cost travels as a document-level charge.** `shipping_cost` is in a Stripe document's totals but is not one of its lines. It is now a `cac:AllowanceCharge` ("Shipping") in the VAT category of its own tax rate, on invoices and credit notes; it used to be added to the largest line.
+- `assertTotalsMatchStripe` and `assertAllLinesRetrieved`, the checks the builders run, and `buildInvoiceLineEntries` / `buildCreditNoteLineEntries`, the lines with the tax Stripe charged on each.
+
 ## 5.0.1
 
 ### Fixed

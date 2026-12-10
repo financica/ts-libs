@@ -301,3 +301,90 @@ describe("allocateAcrossTaxCategories", () => {
 		).toThrow(/taxCategory/);
 	});
 });
+
+describe("buildTaxTotals with the tax charged per line", () => {
+	const at21 = (net: number) =>
+		line({ lineExtensionAmount: net, taxCategory: { id: "S", percent: 21 } });
+
+	it("reports the tax that was charged, not taxable × percent", () => {
+		// A 69.00 tax-inclusive price: 57.02 net, 11.98 VAT. 21% of 57.02 is
+		// 11.97, which would make the document 68.99.
+		const { taxTotal, monetaryTotal } = buildTaxTotals([at21(57.02)], {
+			lineTaxAmounts: [11.98],
+		});
+		expect(taxTotal.subtotals[0]?.taxAmount).toBe(11.98);
+		expect(taxTotal.taxAmount).toBe(11.98);
+		expect(monetaryTotal.taxInclusiveAmount).toBe(69);
+	});
+
+	it("sums the charged tax over the lines of a category", () => {
+		// Three 0.99 lines taxed one by one: 0.21 each, 0.63 in all, where
+		// 21% of 2.97 would be 0.62.
+		const { taxTotal } = buildTaxTotals([at21(0.99), at21(0.99), at21(0.99)], {
+			lineTaxAmounts: [0.21, 0.21, 0.21],
+		});
+		expect(taxTotal.subtotals).toHaveLength(1);
+		expect(taxTotal.subtotals[0]?.taxAmount).toBe(0.63);
+	});
+
+	it("derives a category when one of its lines has no charged tax", () => {
+		const { taxTotal } = buildTaxTotals([at21(57.02), at21(100)], {
+			lineTaxAmounts: [11.98, null],
+		});
+		expect(taxTotal.subtotals[0]?.taxAmount).toBe(32.97);
+	});
+
+	it("refuses a charged tax the rate cannot account for (BR-CO-17)", () => {
+		expect(() => buildTaxTotals([at21(100)], { lineTaxAmounts: [10.5] })).toThrow(
+			/not 21% of the taxable amount \(100\.00\)/,
+		);
+	});
+
+	it("refuses any tax charged in a 0% category", () => {
+		const exempt = line({
+			lineExtensionAmount: 100,
+			taxCategory: { id: "E", percent: 0, exemptionReason: "Exempt" },
+		});
+		expect(() => buildTaxTotals([exempt], { lineTaxAmounts: [0.01] })).toThrow(
+			/VAT category E at 0%/,
+		);
+		expect(
+			buildTaxTotals([exempt], { lineTaxAmounts: [0] }).taxTotal.taxAmount,
+		).toBe(0);
+	});
+
+	it("counts the tax charged on a document-level charge", () => {
+		const shipping = {
+			chargeIndicator: true,
+			amount: 4.99,
+			reason: "Shipping",
+			taxCategory: { id: "S", percent: 21 },
+		};
+		// 0.21 + 1.05 charged, where 21% of 5.98 would be 1.26 as well; the
+		// point is the category stays "charged", not derived.
+		const { taxTotal, monetaryTotal } = buildTaxTotals([at21(0.99)], {
+			allowanceCharges: [shipping],
+			lineTaxAmounts: [0.21],
+			allowanceChargeTaxAmounts: [1.06],
+		});
+		expect(taxTotal.subtotals[0]?.taxableAmount).toBe(5.98);
+		expect(taxTotal.subtotals[0]?.taxAmount).toBe(1.27);
+		expect(monetaryTotal.chargeTotalAmount).toBe(4.99);
+		expect(monetaryTotal.taxInclusiveAmount).toBe(7.25);
+	});
+
+	it("derives a category whose charge came without its tax", () => {
+		const { taxTotal } = buildTaxTotals([at21(0.99)], {
+			allowanceCharges: [
+				{
+					chargeIndicator: true,
+					amount: 4.99,
+					reason: "Shipping",
+					taxCategory: { id: "S", percent: 21 },
+				},
+			],
+			lineTaxAmounts: [0.21],
+		});
+		expect(taxTotal.subtotals[0]?.taxAmount).toBe(1.26);
+	});
+});
