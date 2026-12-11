@@ -2,6 +2,7 @@ import {
 	centsToDecimal,
 	DEFAULT_UNIT_CODE,
 	deriveUnitPrice,
+	type PeppolBillingSpecification,
 	resolveTaxCategoryFromTaxAmounts,
 	roundCurrency,
 	UblBuildError,
@@ -62,8 +63,9 @@ const buildFallbackLine = (params: {
 	description: string;
 	taxBaseCents: number;
 	taxCents: number;
+	specification: PeppolBillingSpecification | undefined;
 }): StripeUblLine => {
-	const { label, description, taxBaseCents, taxCents } = params;
+	const { label, description, taxBaseCents, taxCents, specification } = params;
 	if (taxCents !== 0) {
 		throw new UblBuildError(
 			`${label} carries tax but no line items, so its VAT rate is unknown`,
@@ -78,7 +80,7 @@ const buildFallbackLine = (params: {
 			unitCode: DEFAULT_UNIT_CODE,
 			lineExtensionAmount: net,
 			unitPrice: net,
-			taxCategory: resolveTaxCategoryFromTaxAmounts([], 0),
+			taxCategory: resolveTaxCategoryFromTaxAmounts([], 0, specification),
 		},
 		taxCents: 0,
 	};
@@ -113,15 +115,21 @@ const formatCents = (cents: number): string => (cents / 100).toFixed(2);
  * taxable product, a tax edited after the fact), and there is no honest
  * second guess, so the line is refused.
  *
+ * The category is `specification`'s (BIS Billing 3.0 by default).
+ *
  * @throws {UblBuildError} when the tax rate was not expanded on a taxed line,
- * or does not account for the tax charged.
+ * or does not account for the tax charged, and under PINT A-NZ for a tax
+ * treatment A-NZ has no category for (a reverse charge).
  */
 export const resolveLineTaxCategory = (
 	label: string,
 	taxAmounts: LineTaxAmount[],
 	netCents: number,
+	specification?: PeppolBillingSpecification,
 ): UblTaxCategory => {
-	if (taxAmounts.length === 0) return resolveTaxCategoryFromTaxAmounts([], 0);
+	if (taxAmounts.length === 0) {
+		return resolveTaxCategoryFromTaxAmounts([], 0, specification);
+	}
 	const taxCents = taxAmounts.reduce((sum, ta) => sum + ta.amount, 0);
 	const declared = declaredVatPercentage(taxAmounts);
 	if (declared === null) {
@@ -130,9 +138,13 @@ export const resolveLineTaxCategory = (
 				`${label}: Stripe returned ${formatCents(taxCents)} tax without its tax rate, so the VAT rate is unknown (retrieve the document with its tax rates expanded)`,
 			);
 		}
-		return resolveTaxCategoryFromTaxAmounts(taxAmounts, 0);
+		return resolveTaxCategoryFromTaxAmounts(taxAmounts, 0, specification);
 	}
-	const category = resolveTaxCategoryFromTaxAmounts(taxAmounts, declared);
+	const category = resolveTaxCategoryFromTaxAmounts(
+		taxAmounts,
+		declared,
+		specification,
+	);
 	const percent = category.percent ?? 0;
 	if (percent > 0 && Math.abs((netCents * percent) / 100 - taxCents) > 1) {
 		throw new UblBuildError(
@@ -157,7 +169,10 @@ const signedQuantity = (quantity: number, netCents: number): number =>
  * to a single synthetic line driven by `invoice.total_excluding_tax` so the
  * document still has at least one line and reconciles with the header total.
  */
-export const buildInvoiceLineEntries = (invoice: Stripe.Invoice): StripeUblLine[] => {
+export const buildInvoiceLineEntries = (
+	invoice: Stripe.Invoice,
+	specification?: PeppolBillingSpecification,
+): StripeUblLine[] => {
 	const label = `Stripe invoice ${invoice.number ?? invoice.id}`;
 	const stripeLines = invoice.lines?.data ?? [];
 
@@ -174,6 +189,7 @@ export const buildInvoiceLineEntries = (invoice: Stripe.Invoice): StripeUblLine[
 					invoice.total_excluding_tax != null
 						? invoice.total - invoice.total_excluding_tax
 						: 0,
+				specification,
 			}),
 		];
 	}
@@ -211,6 +227,7 @@ export const buildInvoiceLineEntries = (invoice: Stripe.Invoice): StripeUblLine[
 					`${label}, line ${index + 1}`,
 					taxAmounts,
 					netCents,
+					specification,
 				),
 			},
 			taxCents: taxAmounts.reduce((sum, ta) => sum + ta.amount, 0),
@@ -224,13 +241,17 @@ export const buildInvoiceLineEntries = (invoice: Stripe.Invoice): StripeUblLine[
  * @throws {UblBuildError} for a line whose VAT rate Stripe's figures do not
  * establish (see the note at the top of this file).
  */
-export const buildInvoiceLines = (invoice: Stripe.Invoice): UblLine[] =>
-	buildInvoiceLineEntries(invoice).map((entry) => entry.line);
+export const buildInvoiceLines = (
+	invoice: Stripe.Invoice,
+	specification?: PeppolBillingSpecification,
+): UblLine[] =>
+	buildInvoiceLineEntries(invoice, specification).map((entry) => entry.line);
 
 /** {@link buildCreditNoteLines} with the tax Stripe charged on each line. */
 export const buildCreditNoteLineEntries = (
 	creditNote: Stripe.CreditNote,
 	fallbackItemName: string,
+	specification?: PeppolBillingSpecification,
 ): StripeUblLine[] => {
 	const label = `Stripe credit note ${creditNote.number ?? creditNote.id}`;
 	const stripeLines = creditNote.lines?.data ?? [];
@@ -245,6 +266,7 @@ export const buildCreditNoteLineEntries = (
 					creditNote.total_excluding_tax != null
 						? creditNote.total - creditNote.total_excluding_tax
 						: 0,
+				specification,
 			}),
 		];
 	}
@@ -273,6 +295,7 @@ export const buildCreditNoteLineEntries = (
 					`${label}, line ${index + 1}`,
 					taxAmounts,
 					netCents,
+					specification,
 				),
 			},
 			taxCents: taxAmounts.reduce((sum, ta) => sum + ta.amount, 0),
@@ -288,5 +311,8 @@ export const buildCreditNoteLineEntries = (
 export const buildCreditNoteLines = (
 	creditNote: Stripe.CreditNote,
 	fallbackItemName: string,
+	specification?: PeppolBillingSpecification,
 ): UblLine[] =>
-	buildCreditNoteLineEntries(creditNote, fallbackItemName).map((entry) => entry.line);
+	buildCreditNoteLineEntries(creditNote, fallbackItemName, specification).map(
+		(entry) => entry.line,
+	);

@@ -1,4 +1,7 @@
-/** Peppol BIS Billing 3.0 / EN 16931 identifiers and fixed code values. */
+/**
+ * Peppol BIS Billing 3.0 / EN 16931 identifiers and fixed code values. The
+ * PINT A-NZ ones are `@financica/peppol`'s, through `specificationHeader`.
+ */
 
 /** EN 16931 + Peppol BIS Billing 3.0 customization (BT-24). */
 export const UBL_CUSTOMIZATION_ID =
@@ -17,6 +20,9 @@ export const DEFAULT_UNIT_CODE = "C62";
 
 /** UNCL5153 — the VAT tax scheme identifier. */
 export const VAT_TAX_SCHEME_ID = "VAT";
+
+/** The GST tax scheme identifier, which PINT A-NZ states for Australian and New Zealand tax. */
+export const GST_TAX_SCHEME_ID = "GST";
 
 export const NS_INVOICE = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
 export const NS_CREDIT_NOTE =

@@ -92,10 +92,14 @@ types). The main entry pulls in the Node-only lookups.
 Provider-neutral per-country facts for building an e-invoicing
 integration: the legal delivery network, the company and (separate, when one
 exists) VAT participant EAS schemes, where the VAT/registration number is
-validated (VIES vs BRREG), statutory archival years, and the org-number length
-to gate onboarding inputs on.
+validated (VIES, BRREG, the ABR or the NZBN register), the tax scheme its
+invoices state (`VAT`, or `GST` in Australia and New Zealand), statutory
+archival years, and the org-number length to gate onboarding inputs on.
 
-Profiled: BE, DK, FI, FR, DE, LU, NL, NO, SE. France and Germany also carry a
+Profiled: AU, BE, DK, FI, FR, DE, LU, NL, NO, NZ, SE. Australia addresses a
+business by its ABN (`0151`) and New Zealand by its NZBN (`0088`, the NZBN is a
+GLN); neither has a separate tax participant scheme. `getCountryTaxScheme`
+reads the tax scheme, `VAT` for any unprofiled country. France and Germany also carry a
 `preferredAddress`, the address their authority designates, whose scheme is
 neither the company nor the VAT scheme but whose value is one of those numbers:
 France's reform address `0225` holds the SIREN, Germany's GEBA `0246` the
@@ -142,8 +146,22 @@ classifyPeppolDocumentType(rawBusdoxId); // → "invoice" | "credit-note" | "ord
 ```
 
 `document-types` also exports the canonical BIS Billing 3.0, Self-Billing 3.0,
-and Invoice Response document type and process identifiers for registration
-payloads.
+PINT A-NZ and Invoice Response document type and process identifiers for
+registration payloads.
+
+## Billing specifications
+
+An invoice is written to one billing specification: Peppol BIS Billing 3.0 in
+Europe, PINT A-NZ in Australia and New Zealand. `PEPPOL_BILLING_SPECIFICATIONS`
+holds each one's customization, profile and document type identifiers, and
+`billingSpecificationOf` reads which one a customization or an advertised
+document type is, so a sender can pick the one a receiver accepts:
+
+```ts
+import { billingSpecificationOf } from "@financica/peppol/document-types";
+
+billingSpecificationOf(advertisedDocumentType); // → "peppol-bis-billing-3" | "pint-aunz" | null
+```
 
 ## License
 

@@ -41,10 +41,12 @@ export interface AssertTotalsMatchStripeParams {
 	totalCents: number;
 	/** Stripe's `total_excluding_tax`, in cents, when it reports one. */
 	totalExcludingTaxCents: number | null | undefined;
+	/** The tax the document states, for the error: `VAT` (default) or `GST`. */
+	taxName?: string;
 }
 
 /**
- * Hold the built totals against Stripe's own: the net (BT-109), the VAT
+ * Hold the built totals against Stripe's own: the net (BT-109), the tax
  * (BT-110) and the gross (BT-112) must each be Stripe's figure to the cent.
  *
  * @throws {UblBuildError} naming the first total that differs.
@@ -54,6 +56,7 @@ export const assertTotalsMatchStripe = (
 ): void => {
 	const { label, taxTotal, monetaryTotal, totalCents, totalExcludingTaxCents } =
 		params;
+	const tax = params.taxName ?? "VAT";
 	const differs = (what: string, builtCents: number, stripeCents: number) =>
 		new UblBuildError(
 			`${label}: the ${what} of the UBL document (${formatCents(builtCents)}) is not Stripe's (${formatCents(stripeCents)})`,
@@ -62,15 +65,15 @@ export const assertTotalsMatchStripe = (
 	if (totalExcludingTaxCents != null) {
 		const net = toCents(monetaryTotal.taxExclusiveAmount);
 		if (net !== totalExcludingTaxCents) {
-			throw differs("total excluding VAT", net, totalExcludingTaxCents);
+			throw differs(`total excluding ${tax}`, net, totalExcludingTaxCents);
 		}
 		const vat = toCents(taxTotal.taxAmount);
 		if (vat !== totalCents - totalExcludingTaxCents) {
-			throw differs("VAT", vat, totalCents - totalExcludingTaxCents);
+			throw differs(tax, vat, totalCents - totalExcludingTaxCents);
 		}
 	}
 	const gross = toCents(monetaryTotal.taxInclusiveAmount);
 	if (gross !== totalCents) {
-		throw differs("total including VAT", gross, totalCents);
+		throw differs(`total including ${tax}`, gross, totalCents);
 	}
 };

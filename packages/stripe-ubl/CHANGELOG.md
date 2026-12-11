@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.1.0
+
+### Added
+
+- **PINT A-NZ.** `specification: "pint-aunz"` on `buildUblInvoiceDocument`, `buildUblCreditNoteDocument` and their string builders writes the document to PINT A-NZ, the Peppol billing specification of Australia and New Zealand: its header, `GST` as the tax scheme, the A-NZ tax categories, and the ABN or NZBN of an Australian or New Zealand buyer, taken from the endpoint it is reachable at when Stripe holds no tax id for it (and the endpoint from the ABN or NZBN when it has no other). Amounts are Stripe's, held to the cent as for BIS. The line, shipping and fallback builders take the same optional `specification`.
+- The A-NZ tests validate what they build against the official PINT A-NZ schematron when `PINT_AUNZ_SCHEMATRON` is set, as the `stripe-ubl (PINT A-NZ schematron)` workflow does.
+- `assertTotalsMatchStripe` takes an optional `taxName` (`GST` under PINT A-NZ) for its error.
+
 ## 6.0.0
 
 Every amount and rate in the document is now Stripe's own, and a document that cannot be built that way is refused instead of approximated.

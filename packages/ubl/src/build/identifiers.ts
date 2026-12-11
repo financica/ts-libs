@@ -185,8 +185,17 @@ export const extractCustomerTaxIdentifiers = (
 			vatNumber = value;
 			continue;
 		}
+		// A New Zealand GST number is the buyer's tax registration (BT-48), a
+		// separate number from its NZBN.
+		if (type === "nz_gst") {
+			if (!vatNumber) vatNumber = value;
+			continue;
+		}
+		// Australia's ARN is a tax office reference, neither the ABN nor a
+		// registration number a document can state.
+		if (type === "au_arn") continue;
 		// Any other typed id (ca_gst_hst, au_abn, us_ein, ...) is a registration
-		// number: it goes to BT-30, not BT-31.
+		// number: it goes to BT-30, not BT-31. An ABN is Australia's, under 0151.
 		if (!taxNumber) taxNumber = value;
 	}
 

@@ -118,6 +118,7 @@ export const PEPPOL_PARTICIPANT_SCHEMES: readonly PeppolParticipantScheme[] = [
 		separatorFree: true,
 	},
 	{ scheme: "0088", schemeId: "GLN", structure: "13 digits", separatorFree: true },
+	{ scheme: "0151", schemeId: "AU:ABN", structure: "11 digits", separatorFree: true },
 	{ scheme: "0096", schemeId: "DK:P", structure: "10 digits", separatorFree: true },
 	{ scheme: "0106", schemeId: "NL:KVK", structure: "17 digits", separatorFree: true },
 	{

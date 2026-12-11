@@ -1,3 +1,4 @@
+import { getCountryTaxScheme } from "@financica/peppol/countries";
 import { type AddressInput, normalizeAddress } from "./address";
 import { buildCompanyId, parsePeppolEndpoint, resolveVatEndpoint } from "./identifiers";
 import type { UblAddress, UblEndpoint, UblParty } from "../types";
@@ -37,7 +38,10 @@ export interface UblSupplier {
 	address: AddressInput | null;
 	/** Country-specific company/registration number (e.g. BE enterprise number). */
 	companyNumber?: string | null;
-	/** VAT number with country prefix (e.g. `"BE0793904121"`). */
+	/**
+	 * VAT number with country prefix (e.g. `"BE0793904121"`). In Australia
+	 * and New Zealand, the GST registration: the ABN, or the NZ GST number.
+	 */
 	vatNumber?: string | null;
 	/** Whether the supplier charges VAT. See {@link SupplierVatStatus}. */
 	vatStatus: SupplierVatStatus;
@@ -51,7 +55,8 @@ export interface UblSupplier {
  * `123456789MVA`, so a Norwegian buyer's VAT number failed validation on
  * every invoice. A value that starts with a digit gets the party's own
  * country (Greece writes `EL`); a value that already has letters in front is
- * left as it is.
+ * left as it is. A GST identifier has no prefix: Australia's is the ABN, New
+ * Zealand's the GST number, both stated bare.
  */
 const prefixedVatId = (
 	vatNumber: string | null | undefined,
@@ -60,6 +65,7 @@ const prefixedVatId = (
 	const vat = normalizeString(vatNumber);
 	const country = normalizeString(countryCode)?.toUpperCase();
 	if (!vat || !country || !/^\d/.test(vat)) return vat;
+	if (getCountryTaxScheme(country) === "GST") return vat;
 	return `${country === "GR" ? "EL" : country}${vat}`;
 };
 

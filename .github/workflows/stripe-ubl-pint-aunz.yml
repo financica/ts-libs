@@ -1,0 +1,52 @@
+name: stripe-ubl (PINT A-NZ schematron)
+
+# Validates the PINT A-NZ documents @financica/stripe-ubl writes against the
+# official PINT A-NZ schematron (the PINT rules and the A-NZ jurisdiction
+# rules), the checks an Australian or New Zealand access point applies. Only
+# when the packages that write those documents change.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - packages/stripe-ubl/**
+            - packages/ubl/**
+            - packages/peppol/**
+            - bun.lock
+            - .github/workflows/stripe-ubl-pint-aunz.yml
+    pull_request:
+        paths:
+            - packages/stripe-ubl/**
+            - packages/ubl/**
+            - packages/peppol/**
+            - bun.lock
+            - .github/workflows/stripe-ubl-pint-aunz.yml
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    # The published resources of the current PINT A-NZ release. The URL is not
+    # versioned; the release notes inside the zip name the version.
+    PINT_AUNZ_RESOURCES_URL: https://docs.peppol.eu/poac/aunz/pint-aunz/resources.zip
+
+jobs:
+    schematron:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.14
+            - run: bun install --frozen-lockfile
+            # Workspace packages resolve through their built dist/.
+            - run: bun run build
+            - name: Fetch the PINT A-NZ resources
+              run: |
+                  curl -fsSL "$PINT_AUNZ_RESOURCES_URL" -o pint-aunz.zip
+                  unzip -q pint-aunz.zip -d .pint-aunz
+            - run: bunx vitest run --project @financica/stripe-ubl pint-aunz
+              env:
+                  PINT_AUNZ_SCHEMATRON: ${{ github.workspace }}/.pint-aunz/trn-invoice/schematron
+                  PINT_AUNZ_SCHEMATRON_REQUIRED: "1"

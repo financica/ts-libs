@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	EINVOICING_PROFILE_COUNTRIES,
 	getCountryEInvoicingProfile,
+	getCountryTaxScheme,
 	getPeppolIdentifierSchemes,
 } from "../src/countries";
 import {
@@ -169,6 +170,36 @@ describe("getPeppolIdentifierSchemes", () => {
 		expect(getPeppolIdentifierSchemes("CA")).toBeNull();
 		expect(getPeppolIdentifierSchemes("")).toBeNull();
 		expect(getPeppolIdentifierSchemes(null)).toBeNull();
+	});
+});
+
+describe("Australia and New Zealand", () => {
+	it("address businesses by their registry number under a GST tax scheme", () => {
+		expect(getPeppolIdentifierSchemes("AU")).toEqual({
+			companyIdentifierScheme: "0151",
+			vatIdentifierScheme: null,
+			preferredAddress: null,
+		});
+		expect(getPeppolIdentifierSchemes("NZ")).toEqual({
+			companyIdentifierScheme: "0088",
+			vatIdentifierScheme: null,
+			preferredAddress: null,
+		});
+		expect(getCountryTaxScheme("AU")).toBe("GST");
+		expect(getCountryTaxScheme("nz")).toBe("GST");
+		expect(getCountryEInvoicingProfile("AU")?.vatRegistrySource).toBe("abr");
+		expect(getCountryEInvoicingProfile("AU")?.companyNumberLength).toBe(11);
+		expect(getCountryEInvoicingProfile("NZ")?.companyNumberLength).toBe(13);
+	});
+
+	it("leaves every other country on VAT", () => {
+		expect(getCountryTaxScheme("BE")).toBe("VAT");
+		expect(getCountryTaxScheme("AT")).toBe("VAT");
+		expect(getCountryTaxScheme(null)).toBe("VAT");
+	});
+
+	it("catalogues the ABN scheme as separator-free", () => {
+		expect(getPeppolParticipantScheme("0151")?.schemeId).toBe("AU:ABN");
 	});
 });
 

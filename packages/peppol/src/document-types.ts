@@ -1,6 +1,6 @@
 /**
- * Peppol BIS Billing 3.0 document type identifiers and a classifier for the
- * raw busdox document type ids advertised by an SMP.
+ * Peppol billing document type identifiers (BIS Billing 3.0 and PINT A-NZ)
+ * and a classifier for the raw busdox document type ids advertised by an SMP.
  *
  * Free of Node built-ins, so it is safe to import in a browser bundle (e.g. to
  * label the document types returned by {@link lookupPeppolParticipant}).
@@ -16,6 +16,83 @@ export const PEPPOL_BIS_CREDIT_NOTE_DOCUMENT_TYPE =
 
 /** Peppol BIS Billing 3.0 process (profile) identifier. */
 export const PEPPOL_BIS_BILLING_PROCESS = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+
+/**
+ * PINT A-NZ, the Peppol International billing specification for Australia and
+ * New Zealand (`cbc:CustomizationID`, BT-24). It replaced A-NZ Peppol BIS
+ * Billing 3.0 on 15 November 2024.
+ */
+export const PINT_AUNZ_CUSTOMIZATION_ID = "urn:peppol:pint:billing-1@aunz-1";
+
+/** The Peppol International billing process (`cbc:ProfileID`, BT-23). */
+export const PEPPOL_PINT_BILLING_PROCESS = "urn:peppol:bis:billing";
+
+/** PINT A-NZ invoice document type identifier. */
+export const PINT_AUNZ_INVOICE_DOCUMENT_TYPE = `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##${PINT_AUNZ_CUSTOMIZATION_ID}::2.1`;
+
+/** PINT A-NZ credit note document type identifier. */
+export const PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE = `urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##${PINT_AUNZ_CUSTOMIZATION_ID}::2.1`;
+
+/** The EN 16931 + Peppol BIS Billing 3.0 customization (`cbc:CustomizationID`, BT-24). */
+export const PEPPOL_BIS_BILLING_CUSTOMIZATION_ID =
+	"urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+
+/**
+ * A Peppol billing specification an invoice or credit note is written to:
+ * Peppol BIS Billing 3.0 in Europe, PINT A-NZ in Australia and New Zealand.
+ */
+export type PeppolBillingSpecification = "peppol-bis-billing-3" | "pint-aunz";
+
+export interface PeppolBillingSpecificationIdentifiers {
+	/** `cbc:CustomizationID` (BT-24). */
+	customizationId: string;
+	/** `cbc:ProfileID` (BT-23), also the Peppol process identifier. */
+	profileId: string;
+	/** The document type identifier an SMP advertises for an invoice. */
+	invoiceDocumentType: string;
+	/** The document type identifier an SMP advertises for a credit note. */
+	creditNoteDocumentType: string;
+}
+
+/** The identifiers of each {@link PeppolBillingSpecification}. */
+export const PEPPOL_BILLING_SPECIFICATIONS: Record<
+	PeppolBillingSpecification,
+	PeppolBillingSpecificationIdentifiers
+> = {
+	"peppol-bis-billing-3": {
+		customizationId: PEPPOL_BIS_BILLING_CUSTOMIZATION_ID,
+		profileId: PEPPOL_BIS_BILLING_PROCESS,
+		invoiceDocumentType: PEPPOL_BIS_INVOICE_DOCUMENT_TYPE,
+		creditNoteDocumentType: PEPPOL_BIS_CREDIT_NOTE_DOCUMENT_TYPE,
+	},
+	"pint-aunz": {
+		customizationId: PINT_AUNZ_CUSTOMIZATION_ID,
+		profileId: PEPPOL_PINT_BILLING_PROCESS,
+		invoiceDocumentType: PINT_AUNZ_INVOICE_DOCUMENT_TYPE,
+		creditNoteDocumentType: PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE,
+	},
+};
+
+/**
+ * The billing specification a `cbc:CustomizationID` (BT-24) or a document type
+ * identifier is written to, or null for anything else (self-billing, an
+ * order, a national CIUS this package does not name).
+ *
+ * A BIS Billing 3.0 customization may carry an extension after it (a national
+ * CIUS such as XRechnung's `#conformant#…`), which is still BIS 3 on the wire;
+ * a PINT A-NZ one is matched on its own prefix, so a receiver that advertises
+ * the wildcard form is read the same way.
+ */
+export const billingSpecificationOf = (
+	customizationOrDocumentType: string | null | undefined,
+): PeppolBillingSpecification | null => {
+	const value = (customizationOrDocumentType ?? "").trim();
+	if (value.includes(PINT_AUNZ_CUSTOMIZATION_ID)) return "pint-aunz";
+	if (value.includes("urn:fdc:peppol.eu:2017:poacc:billing:3.0")) {
+		return "peppol-bis-billing-3";
+	}
+	return null;
+};
 
 /** Peppol BIS Self-Billing 3.0 invoice document type identifier. */
 export const PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE =

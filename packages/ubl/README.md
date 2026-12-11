@@ -1,11 +1,11 @@
 # @financica/ubl
 
-TypeScript toolkit for [UBL (Universal Business Language)](https://www.oasis-open.org/committees/ubl/) invoice XML documents. Parses UBL 2.1 Invoice and CreditNote documents into typed objects, with an optional normalization layer that produces a flat DTO suitable for database storage or API responses, and builds Peppol BIS Billing 3.0 documents from a vendor-neutral model.
+TypeScript toolkit for [UBL (Universal Business Language)](https://www.oasis-open.org/committees/ubl/) invoice XML documents. Parses UBL 2.1 Invoice and CreditNote documents into typed objects, with an optional normalization layer that produces a flat DTO suitable for database storage or API responses, and builds Peppol BIS Billing 3.0 and PINT A-NZ documents from a vendor-neutral model.
 
 The package is split into two entry points:
 
 - `@financica/ubl` — the parse side: read UBL XML into typed objects (`parseUblInvoice`, `decodeXmlBytes`, MLR parsing).
-- `@financica/ubl/build` — the build side: assemble a `UblInvoice` (the same model the parser produces) and serialize it to Peppol BIS Billing 3.0 XML.
+- `@financica/ubl/build` — the build side: assemble a `UblInvoice` (the same model the parser produces) and serialize it to Peppol BIS Billing 3.0 or PINT A-NZ XML.
 
 ## Installation
 
@@ -53,6 +53,15 @@ serialize it with `serializeUblInvoice`. The model is permissive (the parser
 reads whatever a document states); the serializer enforces what EN 16931 /
 Peppol BIS make mandatory and throws `UblBuildError`, naming the field, when
 something is missing.
+
+The document's `customizationId` names its specification. Leave it out for
+BIS Billing 3.0; spread `specificationHeader("pint-aunz")` into the document
+for PINT A-NZ (Australia and New Zealand), and the serializer states `GST`
+wherever the model names no tax scheme and enforces A-NZ's own rules: its five
+tax categories, no rate on `O`, and the ABN or NZBN of an Australian or New
+Zealand seller and buyer. `taxCategoryFromReasonOrRate`,
+`resolveTaxCategoryFromTaxAmounts` and `coerceLinesForSupplierVatStatus` take
+the specification to map onto its categories.
 
 ```typescript
 import { serializeUblInvoice, type UblInvoice } from "@financica/ubl/build";

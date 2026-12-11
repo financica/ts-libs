@@ -1,4 +1,8 @@
-import { centsToDecimal, type UblAllowanceCharge } from "@financica/ubl/build";
+import {
+	centsToDecimal,
+	type PeppolBillingSpecification,
+	type UblAllowanceCharge,
+} from "@financica/ubl/build";
 import type Stripe from "stripe";
 import { resolveLineTaxCategory } from "./lines";
 import { toNumber } from "./utils";
@@ -29,6 +33,7 @@ type StripeShippingCost = Stripe.Invoice.ShippingCost | Stripe.CreditNote.Shippi
 export const buildShippingCharge = (
 	label: string,
 	shippingCost: StripeShippingCost | null | undefined,
+	specification?: PeppolBillingSpecification,
 ): StripeUblShippingCharge | null => {
 	if (!shippingCost) return null;
 	const taxCents = toNumber(shippingCost.amount_tax);
@@ -53,6 +58,7 @@ export const buildShippingCharge = (
 				`${label}, shipping`,
 				taxAmounts,
 				netCents,
+				specification,
 			),
 		},
 		taxCents,

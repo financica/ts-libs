@@ -23,9 +23,19 @@ export type EInvoicingNetwork = "peppol" | "nemhandel" | "finvoice";
 
 /**
  * Where a domestic VAT / registration number is validated. Norway is non-EU,
- * so its numbers never appear in VIES and must be checked against BRREG.
+ * so its numbers never appear in VIES and must be checked against BRREG;
+ * Australia's ABN is checked against the Australian Business Register (ABR)
+ * and New Zealand's NZBN against the NZBN register.
  */
-export type VatRegistrySource = "vies" | "brreg";
+export type VatRegistrySource = "vies" | "brreg" | "abr" | "nzbn";
+
+/**
+ * The consumption tax a country's invoices state, which is also the UBL
+ * `cac:TaxScheme/cbc:ID`: `VAT` in Europe, `GST` in Australia and New Zealand.
+ * A GST identifier carries no country prefix: an Australian business is
+ * registered for GST under its ABN, a New Zealand one under its GST number.
+ */
+export type TaxScheme = "VAT" | "GST";
 
 /**
  * A participant address whose scheme is neither the company nor the VAT
@@ -70,6 +80,8 @@ export interface CountryEInvoicingProfile {
 	preferredAddress: PreferredAddress | null;
 	/** Where the domestic VAT / registration number is validated. */
 	vatRegistrySource: VatRegistrySource;
+	/** The consumption tax the country's invoices state. */
+	taxScheme: TaxScheme;
 	/** Statutory bookkeeping retention, in years. */
 	archivalYears: number;
 	/**
@@ -97,6 +109,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: "9925", // Belgian VAT
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // KBO/BCE enterprise number
 	},
@@ -111,6 +124,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: null, // org.nr is the identifier; VAT is org.nr + MVA
 		preferredAddress: null,
 		vatRegistrySource: "brreg", // non-EU: not in VIES
+		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 9, // Enhetsregisteret org.nr
 	},
@@ -122,6 +136,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: null, // CVR under 0184 covers VAT
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 8, // CVR
 	},
@@ -135,6 +150,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: null,
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 6,
 		companyNumberLength: 8, // Y-tunnus
 	},
@@ -149,6 +165,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: null,
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // Organisationsnummer
 	},
@@ -160,6 +177,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: "9944", // Netherlands VAT
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 8, // KvK number
 	},
@@ -174,6 +192,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		vatIdentifierScheme: "9938", // Luxembourg VAT
 		preferredAddress: null,
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. 16
 		companyNumberLength: 11, // matricule: YYYY + legal form + serial + check digit
 	},
@@ -190,6 +209,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		// Its default value is the SIREN; a receiver may add a `_suffix`.
 		preferredAddress: { scheme: "0225", valueFrom: "companyNumber" },
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. L123-22
 		companyNumberLength: 9, // SIREN
 	},
@@ -204,10 +224,47 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		// value is the Wirtschafts-Identifikationsnummer, equal to the USt-IdNr.
 		preferredAddress: { scheme: "0246", valueFrom: "vatNumber" },
 		vatRegistrySource: "vies",
+		taxScheme: "VAT",
 		archivalYears: 8, // § 14b Abs. 1 UStG (BEG IV)
 		companyNumberLength: null, // Handelsregister numbers vary by court
 	},
+	AU: {
+		country: "AU",
+		network: "peppol",
+		peppolReachesFullMarket: true,
+		companyIdentifierScheme: "0151", // Australian Business Number (ABN)
+		// The ABN is both the entity id and the GST registration: there is no
+		// separate tax participant identifier.
+		vatIdentifierScheme: null,
+		preferredAddress: null,
+		vatRegistrySource: "abr",
+		taxScheme: "GST",
+		archivalYears: 5, // ATO record keeping
+		companyNumberLength: 11, // ABN
+	},
+	NZ: {
+		country: "NZ",
+		network: "peppol",
+		peppolReachesFullMarket: true,
+		// The NZBN is a GS1 Global Location Number, so it is addressed under
+		// the GLN scheme. The GST number is a separate (IRD) number with no
+		// EAS of its own.
+		companyIdentifierScheme: "0088",
+		vatIdentifierScheme: null,
+		preferredAddress: null,
+		vatRegistrySource: "nzbn",
+		taxScheme: "GST",
+		archivalYears: 7, // Inland Revenue record keeping
+		companyNumberLength: 13, // NZBN
+	},
 };
+
+/**
+ * The consumption tax a country's invoices state: its profile's, else `VAT`
+ * (every unprofiled country Peppol reaches is European).
+ */
+export const getCountryTaxScheme = (country: string | null | undefined): TaxScheme =>
+	getCountryEInvoicingProfile(country)?.taxScheme ?? "VAT";
 
 /** The countries with a verified profile, for enumeration. */
 export const EINVOICING_PROFILE_COUNTRIES: readonly string[] =

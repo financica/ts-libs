@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- **Australia and New Zealand.** Profiles for AU (company scheme `0151`, the ABN; 5-year archival; 11-digit ABN) and NZ (company scheme `0088`, the NZBN, a GLN; 7-year archival; 13-digit NZBN), with no separate tax participant scheme for either, and both in `PEPPOL_COUNTRY_SCHEMES`. `0151` (`AU:ABN`, 11 digits) joins `PEPPOL_PARTICIPANT_SCHEMES`. `VatRegistrySource` gains `abr` and `nzbn`.
+- **`taxScheme`** on `CountryEInvoicingProfile` (`"VAT" | "GST"`) and **`getCountryTaxScheme(country)`**, `VAT` for an unprofiled country.
+- **PINT A-NZ identifiers** (`PINT_AUNZ_CUSTOMIZATION_ID`, `PEPPOL_PINT_BILLING_PROCESS`, `PINT_AUNZ_INVOICE_DOCUMENT_TYPE`, `PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE`) and `PEPPOL_BIS_BILLING_CUSTOMIZATION_ID`.
+- **`PeppolBillingSpecification`** (`"peppol-bis-billing-3" | "pint-aunz"`), **`PEPPOL_BILLING_SPECIFICATIONS`** with each one's identifiers, and **`billingSpecificationOf(value)`**, which reads the specification a customization or document type identifier is written to.
+
 ## 0.11.0
 
 ### Added

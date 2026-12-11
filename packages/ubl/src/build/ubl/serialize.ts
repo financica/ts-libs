@@ -14,6 +14,7 @@ import type {
 	UblTaxCategory,
 	UblTaxSubtotal,
 } from "../../types";
+import { applySpecificationDefaults, validateSpecification } from "../specification";
 import { el, serializeDocument, type XmlElement } from "../xml";
 import {
 	CREDIT_NOTE_TYPE_CODE,
@@ -880,7 +881,11 @@ const billingReference = (reference: UblBillingReference): XmlElement | null => 
 };
 
 /**
- * Serialize a {@link UblInvoice} into a Peppol BIS Billing 3.0 XML string.
+ * Serialize a {@link UblInvoice} into a Peppol BIS Billing 3.0 or PINT A-NZ
+ * XML string. The specification is the document's `customizationId`: absent,
+ * it is BIS Billing 3.0; PINT A-NZ (`specificationHeader("pint-aunz")`) states
+ * `GST` as the tax scheme wherever the model names none, and adds its own
+ * rules (see `validateSpecification`).
  *
  * Writes every EN 16931 business term the model holds, at its position in the
  * UBL 2.1 sequence: the header terms (`customizationId`, `profileId` and
@@ -894,12 +899,15 @@ const billingReference = (reference: UblBillingReference): XmlElement | null => 
  * totals are not emitted: BIS Billing 3.0 forbids them.
  *
  * @throws {UblBuildError} when a field EN 16931 / Peppol BIS makes mandatory
- * is missing (naming the BT and the model path), or when the document's
+ * is missing (naming the BT and the model path), when the document's
  * arithmetic breaks a business rule: BR-CO-3, BR-CO-10 to BR-CO-13, BR-CO-15,
- * BR-CO-16, BR-53, the BR-S-08 family, PEPPOL-EN16931-R040 and R120.
+ * BR-CO-16, BR-53, the BR-S-08 family, PEPPOL-EN16931-R040 and R120, or when
+ * a PINT A-NZ document breaks one of the A-NZ rules.
  */
-export const serializeUblInvoice = (doc: UblInvoice): string => {
+export const serializeUblInvoice = (input: UblInvoice): string => {
+	const doc = applySpecificationDefaults(input);
 	validateInvoice(doc);
+	validateSpecification(doc);
 
 	const isCreditNote = doc.documentType === "CreditNote";
 	const rootName = isCreditNote ? "CreditNote" : "Invoice";

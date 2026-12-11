@@ -1,4 +1,4 @@
-// Generic Peppol BIS Billing 3.0 UBL build core: a serializer and the
+// Generic Peppol BIS Billing 3.0 and PINT A-NZ UBL build core: a serializer and the
 // party/tax/identifier/attachment builders shared by every "X → UBL" adapter
 // (e.g. @financica/stripe-ubl, and app-specific row builders). The document
 // model is the one the parser produces (`../types`), re-exported here so a
@@ -41,6 +41,14 @@ import type {
 export type UblDocument = _UblInvoice;
 /** @deprecated Use {@link UblInvoicePeriod}. */
 export type UblPeriod = _UblInvoicePeriod;
+
+// ── Billing specification (BIS Billing 3.0 or PINT A-NZ) ───────────────
+export {
+	documentSpecification,
+	type PeppolBillingSpecification,
+	specificationHeader,
+	validateSpecification,
+} from "./specification";
 
 // ── Party builders ─────────────────────────────────────────────────────
 export {

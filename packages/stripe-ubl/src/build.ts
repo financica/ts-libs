@@ -3,12 +3,16 @@ import {
 	buildTaxTotals,
 	centsToDecimal,
 	coerceLinesForSupplierVatStatus,
+	type PeppolBillingSpecification,
+	resolveCompanyIdScheme,
 	serializeUblInvoice,
+	specificationHeader,
 	UblBuildError,
 	type UblAttachment,
 	type UblInvoice,
 	type UblEndpoint,
 	type UblLine,
+	type UblParty,
 	type UblSupplier,
 } from "@financica/ubl/build";
 import type Stripe from "stripe";
@@ -73,6 +77,7 @@ const requireDocumentNumber = (document: {
  */
 const buildVerifiedTotals = (params: {
 	label: string;
+	specification: PeppolBillingSpecification | undefined;
 	lines: UblLine[];
 	entries: StripeUblLine[];
 	shipping: StripeUblShippingCharge | null;
@@ -106,6 +111,7 @@ const buildVerifiedTotals = (params: {
 		monetaryTotal: totals.monetaryTotal,
 		totalCents,
 		totalExcludingTaxCents: params.totalExcludingTaxCents,
+		taxName: params.specification === "pint-aunz" ? "GST" : "VAT",
 	});
 	return totals;
 };
@@ -122,8 +128,9 @@ const resolveShippingCharge = (
 	shippingCost: Parameters<typeof buildShippingCharge>[1],
 	supplier: UblSupplier,
 	lines: UblLine[],
+	specification: PeppolBillingSpecification | undefined,
 ): StripeUblShippingCharge | null => {
-	const shipping = buildShippingCharge(label, shippingCost);
+	const shipping = buildShippingCharge(label, shippingCost, specification);
 	if (!shipping) return null;
 	const category =
 		supplier.vatStatus === "subject"
@@ -134,6 +141,49 @@ const resolveShippingCharge = (
 		charge: {
 			...shipping.charge,
 			taxCategory: { id: category?.id, percent: category?.percent },
+		},
+	};
+};
+
+/**
+ * The header and buyer of a document written to `specification`. BIS Billing
+ * 3.0 is the serializer's default and needs neither.
+ *
+ * An Australian or New Zealand business is addressed on Peppol by its
+ * registry number, the ABN (`0151`) or the NZBN (`0088`), and PINT A-NZ
+ * requires that number as the buyer's legal entity identifier too
+ * (aligned-ibr-004/005-aunz). The endpoint (BT-49) and the legal entity
+ * (BT-47) are then the same number, so whichever of the two the buyer has
+ * supplies the other: the same number, not a second guess.
+ */
+const forSpecification = (
+	specification: PeppolBillingSpecification | undefined,
+	buyer: UblParty,
+): { header: Partial<UblInvoice>; buyer: UblParty } => {
+	if (specification !== "pint-aunz") return { header: {}, buyer };
+	const registryScheme = (value: string | undefined) =>
+		value
+			? resolveCompanyIdScheme({
+					countryCode: buyer.address?.countryCode ?? null,
+					companyNumber: value,
+				})
+			: undefined;
+	const { endpoint, companyId } = buyer;
+	const endpointIsRegistry =
+		endpoint !== undefined && registryScheme(endpoint.value) === endpoint.scheme;
+	const companyIdIsRegistry =
+		companyId?.scheme !== undefined &&
+		registryScheme(companyId.value) === companyId.scheme;
+	return {
+		header: specificationHeader(specification),
+		buyer: {
+			...buyer,
+			...(companyId === undefined && endpoint && endpointIsRegistry
+				? { companyId: { value: endpoint.value, scheme: endpoint.scheme } }
+				: {}),
+			...(endpoint === undefined && companyId?.scheme && companyIdIsRegistry
+				? { endpoint: { scheme: companyId.scheme, value: companyId.value } }
+				: {}),
 		},
 	};
 };
@@ -157,11 +207,17 @@ export interface BuildUblInvoiceParams {
 	 * reachable. When omitted, the endpoint is derived from the invoice.
 	 */
 	customerEndpoint?: UblEndpoint | null;
+	/**
+	 * The billing specification to write: Peppol BIS Billing 3.0 (the
+	 * default) or PINT A-NZ, for Australia and New Zealand. Pick the one the
+	 * receiver accepts.
+	 */
+	specification?: PeppolBillingSpecification;
 }
 
 /**
- * Build a Peppol BIS Billing 3.0 invoice {@link UblInvoice} from a
- * `Stripe.Invoice`.
+ * Build a Peppol BIS Billing 3.0 (or PINT A-NZ) invoice {@link UblInvoice}
+ * from a `Stripe.Invoice`.
  *
  * Every amount and rate is Stripe's own. The finished totals are held against
  * `invoice.total` and `invoice.total_excluding_tax`, and nothing is adjusted
@@ -169,10 +225,11 @@ export interface BuildUblInvoiceParams {
  *
  * @throws {UblBuildError} for a draft (no number), a document whose lines were
  * not all retrieved, a line whose VAT rate Stripe's figures do not establish,
- * and totals that are not Stripe's to the cent.
+ * totals that are not Stripe's to the cent, and under PINT A-NZ a tax
+ * treatment A-NZ has no category for.
  */
 export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoice => {
-	const { invoice, supplier, attachment } = params;
+	const { invoice, supplier, attachment, specification } = params;
 
 	// Use finalized_at (when the invoice was issued) rather than created (when
 	// the draft was first set up).
@@ -182,25 +239,31 @@ export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoi
 		isoDateFromUnixSeconds(invoiceDateTimestamp) ??
 		new Date().toISOString().slice(0, 10);
 
-	const buyer = buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint);
+	const { header, buyer } = forSpecification(
+		specification,
+		buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint),
+	);
 
 	const id = requireDocumentNumber(invoice);
 	const label = `Stripe invoice ${id}`;
 	assertAllLinesRetrieved(label, invoice.lines);
-	const entries = buildInvoiceLineEntries(invoice);
+	const entries = buildInvoiceLineEntries(invoice, specification);
 	const lines = coerceLinesForSupplierVatStatus(
 		entries.map((entry) => entry.line),
 		supplier.vatStatus,
 		supplier.countryCode,
+		specification,
 	);
 	const shipping = resolveShippingCharge(
 		label,
 		invoice.shipping_cost,
 		supplier,
 		lines,
+		specification,
 	);
 	const { taxTotal, monetaryTotal } = buildVerifiedTotals({
 		label,
+		specification,
 		lines,
 		entries,
 		shipping,
@@ -211,6 +274,7 @@ export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoi
 
 	return {
 		documentType: "Invoice",
+		...header,
 		id,
 		issueDate,
 		// BT-9. Peppol BR-CO-25 requires a payment due date (or payment terms)
@@ -244,7 +308,7 @@ export const buildUblInvoiceDocument = (params: BuildUblInvoiceParams): UblInvoi
 	};
 };
 
-/** Build a BIS Billing 3.0 invoice as a UBL XML string from a `Stripe.Invoice`. */
+/** Build a BIS Billing 3.0 (or PINT A-NZ) invoice as a UBL XML string from a `Stripe.Invoice`. */
 export const buildUblInvoiceFromStripeInvoice = (
 	params: BuildUblInvoiceParams,
 ): string => serializeUblInvoice(buildUblInvoiceDocument(params));
@@ -260,6 +324,8 @@ export interface BuildUblCreditNoteParams {
 	buyerReference?: string | null;
 	/** See {@link BuildUblInvoiceParams.customerEndpoint}. */
 	customerEndpoint?: UblEndpoint | null;
+	/** See {@link BuildUblInvoiceParams.specification}. */
+	specification?: PeppolBillingSpecification;
 }
 
 // BT-21+BT-22 in one cbc:Note: `#ACD#<text>` per the EN 16931 UBL binding.
@@ -271,8 +337,9 @@ const creditNoteReasonNote = (
 };
 
 /**
- * Build a Peppol BIS Billing 3.0 credit note {@link UblInvoice} from a
- * `Stripe.CreditNote` and its parent `Stripe.Invoice`.
+ * Build a Peppol BIS Billing 3.0 (or PINT A-NZ) credit note
+ * {@link UblInvoice} from a `Stripe.CreditNote` and its parent
+ * `Stripe.Invoice`.
  *
  * The customer is resolved from the original invoice (Stripe credit notes don't
  * carry an independent customer address), and the original invoice number is
@@ -281,13 +348,16 @@ const creditNoteReasonNote = (
 export const buildUblCreditNoteDocument = (
 	params: BuildUblCreditNoteParams,
 ): UblInvoice => {
-	const { creditNote, invoice, supplier, attachment } = params;
+	const { creditNote, invoice, supplier, attachment, specification } = params;
 
 	const issueDate =
 		isoDateFromUnixSeconds(creditNote.effective_at) ??
 		new Date(creditNote.created * 1000).toISOString().slice(0, 10);
 
-	const buyer = buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint);
+	const { header, buyer } = forSpecification(
+		specification,
+		buildCustomerPartyFromStripeInvoice(invoice, params.customerEndpoint),
+	);
 
 	const id = requireDocumentNumber(creditNote);
 	const label = `Stripe credit note ${id}`;
@@ -295,20 +365,24 @@ export const buildUblCreditNoteDocument = (
 	const entries = buildCreditNoteLineEntries(
 		creditNote,
 		normalizeString(invoice.description) ?? "Credit note",
+		specification,
 	);
 	const lines = coerceLinesForSupplierVatStatus(
 		entries.map((entry) => entry.line),
 		supplier.vatStatus,
 		supplier.countryCode,
+		specification,
 	);
 	const shipping = resolveShippingCharge(
 		label,
 		creditNote.shipping_cost,
 		supplier,
 		lines,
+		specification,
 	);
 	const { taxTotal, monetaryTotal } = buildVerifiedTotals({
 		label,
+		specification,
 		lines,
 		entries,
 		shipping,
@@ -319,6 +393,7 @@ export const buildUblCreditNoteDocument = (
 
 	return {
 		documentType: "CreditNote",
+		...header,
 		id,
 		issueDate,
 		// The memo is the sender's own words. Without one, a Stripe credit
@@ -342,7 +417,7 @@ export const buildUblCreditNoteDocument = (
 	};
 };
 
-/** Build a BIS Billing 3.0 credit note as a UBL XML string. */
+/** Build a BIS Billing 3.0 (or PINT A-NZ) credit note as a UBL XML string. */
 export const buildUblCreditNoteFromStripeCreditNote = (
 	params: BuildUblCreditNoteParams,
 ): string => serializeUblInvoice(buildUblCreditNoteDocument(params));

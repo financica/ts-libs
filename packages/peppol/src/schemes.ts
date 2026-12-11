@@ -5,7 +5,8 @@
  * Scheme choice rule: use the country's VAT-based EAS scheme by default (the
  * identifier most cross-border senders address by), and fall back to the
  * national registry scheme where there is no separate VAT EAS in common
- * Peppol use — Norway (org.nr `0192`) and Denmark (CVR `0184`) — or where the
+ * Peppol use — Norway (org.nr `0192`), Denmark (CVR `0184`), Australia (ABN
+ * `0151`) and New Zealand (NZBN `0088`) — or where the
  * code list has withdrawn the VAT one: Sweden (organisationsnummer `0007`,
  * SE:VAT `9955` withdrawn) and Finland (OVT `0216`, FI:VAT `0213` withdrawn).
  *
@@ -26,6 +27,9 @@ export interface PeppolCountryScheme {
 
 export const PEPPOL_COUNTRY_SCHEMES: PeppolCountryScheme[] = [
 	{ country: "AT", scheme: "9914", example: "ATU12345678" },
+	// Outside Europe, Australia and New Zealand address businesses by their
+	// registry number alone: the ABN, and the NZBN (a GS1 GLN, hence 0088).
+	{ country: "AU", scheme: "0151", example: "51824753556" },
 	{ country: "BE", scheme: "9925", example: "BE0123456789" },
 	{ country: "BG", scheme: "9926", example: "BG123456789" },
 	{ country: "HR", scheme: "9934", example: "HR12345678901" },
@@ -48,6 +52,7 @@ export const PEPPOL_COUNTRY_SCHEMES: PeppolCountryScheme[] = [
 	{ country: "MT", scheme: "9943", example: "MT12345678" },
 	{ country: "NL", scheme: "9944", example: "NL123456789B01" },
 	{ country: "NO", scheme: "0192", example: "915933149" },
+	{ country: "NZ", scheme: "0088", example: "9429041234563" },
 	{ country: "PL", scheme: "9945", example: "PL1234567890" },
 	{ country: "PT", scheme: "9946", example: "PT123456789" },
 	{ country: "RO", scheme: "9947", example: "RO1234567890" },

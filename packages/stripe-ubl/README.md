@@ -1,6 +1,6 @@
 # @financica/stripe-ubl
 
-Convert Stripe invoices and credit notes into [Peppol BIS Billing 3.0](https://docs.peppol.eu/poacc/billing/3.0/) **UBL** documents.
+Convert Stripe invoices and credit notes into [Peppol BIS Billing 3.0](https://docs.peppol.eu/poacc/billing/3.0/) **UBL** documents, or [PINT A-NZ](https://docs.peppol.eu/poac/aunz/pint-aunz/) ones for Australia and New Zealand.
 
 This is the vendor-neutral glue between Stripe's data model and the Peppol standard: it turns a `Stripe.Invoice` or `Stripe.CreditNote` into a conformant UBL XML string. It does **not** talk to any access point. Hand the XML to whichever Peppol access point you use, e.g. [`@financica/scrada-client`](../scrada-client)'s `sendOutboundDocument`. The output is standard UBL, not a vendor's proprietary JSON.
 
@@ -151,13 +151,60 @@ EN 16931 requires an exemption reason on the non-`S`/`Z` categories, which the l
 
 `supplier.vatStatus` covers the seller side:
 
-| Value | Meaning                                                               |
-| ----- | --------------------------------------------------------------------- |
-| `1`   | Subject to VAT — line categories come from the data (the normal case) |
-| `2`   | Not subject to VAT                                                    |
-| `3`   | Small business / franchise (e.g. Belgian Article 56bis)               |
+| Value            | Meaning                                                               |
+| ---------------- | --------------------------------------------------------------------- |
+| `subject`        | Subject to VAT — line categories come from the data (the normal case) |
+| `not_subject`    | Not subject to VAT                                                    |
+| `small_business` | Small business / franchise (e.g. Belgian Article 56bis)               |
 
-For `2` and `3`, every line is coerced to category `E` with an appropriate exemption reason so no VAT is reported.
+For the last two, every line is coerced to category `E` with an appropriate exemption reason so no VAT is reported (`O` under PINT A-NZ, below).
+
+## Australia and New Zealand (PINT A-NZ)
+
+Pass `specification: "pint-aunz"` to write a document to PINT A-NZ, the
+Peppol billing specification of Australia and New Zealand, instead of BIS
+Billing 3.0. Pick the one the receiver accepts: `billingSpecificationOf` in
+`@financica/peppol` reads it off the document types a participant advertises.
+
+```typescript
+const xml = buildUblInvoiceFromStripeInvoice({
+	invoice,
+	supplier: {
+		name: "Acme Pty Ltd",
+		countryCode: "AU",
+		address: {
+			line1: "1 George Street",
+			city: "Sydney",
+			postal_code: "2000",
+			country: "AU",
+		},
+		companyNumber: "51824753556", // the ABN
+		vatNumber: "51824753556", // GST-registered under the ABN
+		vatStatus: "subject",
+		peppolID: "0151:51824753556",
+	},
+	specification: "pint-aunz",
+});
+```
+
+The amounts are Stripe's exactly as for BIS. What changes:
+
+- The tax scheme is `GST`, and a GST identifier carries no country prefix
+  (the ABN in Australia, the GST number in New Zealand, whose NZBN is the
+  legal entity identifier under `0088`).
+- An Australian or New Zealand buyer must be identified by its ABN or NZBN
+  (Stripe's `au_abn`, or the endpoint it is reachable at); one that is not
+  cannot be built.
+- A-NZ has five categories: `S`, `Z` (GST-free), `E`, `G` (export) and `O`
+  (not subject to GST: `not_collecting`, `not_subject_to_tax`, or a seller not
+  registered for GST, with no rate). A reverse-charged or intra-community line
+  has no A-NZ category and is refused.
+
+The A-NZ tests run what they build through the official PINT A-NZ schematron
+when `PINT_AUNZ_SCHEMATRON` names the folder of its `.xslt` files (CI does).
+The rules of an Australian or New Zealand _tax invoice_ beyond the
+specification's (the buyer's identity above a threshold, a foreign-currency
+invoice's GST in the local currency) are the sender's to meet.
 
 ## Surface
 
@@ -204,7 +251,7 @@ UBL_CUSTOMIZATION_ID, UBL_PROFILE_ID, INVOICE_TYPE_CODE, …
 
 ## Conformance
 
-The output targets EN 16931 + Peppol BIS Billing 3.0 and is built to satisfy the calculation rules (BR-CO-10/13/15/17, BR-S-08, …). It is **not wired to the official EN 16931 / Peppol schematron**, so conformance is not verified here: if you depend on it, validate the emitted XML against the published schematron in CI (and your access point will validate on ingest). Line-level `AllowanceCharge` and `PaymentMeans` are intentionally not emitted.
+The output targets EN 16931 + Peppol BIS Billing 3.0 and is built to satisfy the calculation rules (BR-CO-10/13/15/17, BR-S-08, …). PINT A-NZ output is validated against the official PINT A-NZ schematron in CI; BIS output is **not wired to the official EN 16931 / Peppol schematron**, so its conformance is not verified here: if you depend on it, validate the emitted XML against the published schematron in CI (and your access point will validate on ingest). Line-level `AllowanceCharge` and `PaymentMeans` are intentionally not emitted.
 
 ## License
 

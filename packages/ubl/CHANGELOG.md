@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- **PINT A-NZ.** A document whose `customizationId` is PINT A-NZ's (`specificationHeader("pint-aunz")`) serializes with `GST` as the tax scheme of every tax category and party tax registration that names none, and the serializer enforces the A-NZ rules the schematron makes fatal: the tax categories A-NZ has (`S`, `Z`, `E`, `G`, `O`; aligned-ibrp-cl-01-aunz), no rate on `O` (aligned-ibrp-o-05-aunz), and the ABN (`0151`) or NZBN (`0088`) as legal entity identifier of an Australian or New Zealand seller and buyer (aligned-ibr-001/002/004/005-aunz). `documentSpecification`, `specificationHeader` and `validateSpecification` are exported from `/build`, with `GST_TAX_SCHEME_ID`.
+- **`taxCategoryFromReasonOrRate`, `resolveTaxCategoryFromTaxAmounts` and `coerceLinesForSupplierVatStatus` take an optional `specification`.** Under PINT A-NZ a Stripe reason maps onto A-NZ's categories (`not_collecting`, `not_subject_to_tax` and `not_supported` to `O` with no rate, exempt reasons to `E`, export to `G`), a reverse charge or intra-community supply throws `UblBuildError`, and a seller not registered for GST states every line as `O`. Without it, nothing changes.
+
+### Changed
+
+- **A GST identifier carries no country prefix.** `buildSupplierParty` and `buildCustomerParty` leave an Australian or New Zealand tax registration as it is (the ABN, the NZ GST number) instead of prefixing `AU`/`NZ`.
+- **`extractCustomerTaxIdentifiers` reads Stripe's `nz_gst` as the tax registration** (`vatNumber`, BT-48), not a company number, and skips `au_arn`, a tax office reference. An `au_abn` stays the company number, now under scheme `0151`.
+- Requires `@financica/peppol` 0.12.0.
+
 ## 0.21.0
 
 ### Added
