@@ -334,9 +334,9 @@ const address = (
  * whose cost is the `62` of {@link MICRO_FILING}.
  */
 export const SOCIAL_BALANCE: RubricAmounts = {
-	"1001": { current: 0.2 },
-	"1002": { current: 0.1 },
-	"1003": { current: 0.25, previous: 0.2 },
+	"1001": { current: 0.3 },
+	"1002": { current: 0.2 },
+	"1003": { current: 0.4, previous: 0.2 },
 	"1011": { current: 300 },
 	"1012": { current: 100 },
 	"1013": { current: 400, previous: 300 },

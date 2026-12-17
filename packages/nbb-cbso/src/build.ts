@@ -317,7 +317,7 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
  *
  * The social balance sheet also counts people and hours. Those are whole
  * numbers (`int3`, `int4`), whose type refuses a decimal point, or full-time
- * equivalents (`dec1`), which are written as given.
+ * equivalents (`dec1`), whose type takes one decimal, so they are rounded to it.
  */
 function formatValue(metric: string, value: number, code: string): string {
 	if (metric.startsWith("int")) {
@@ -326,7 +326,7 @@ function formatValue(metric: string, value: number, code: string): string {
 		}
 		return String(value);
 	}
-	return metric.startsWith("dec") ? String(value) : value.toFixed(2);
+	return value.toFixed(metric === "dec1" ? 1 : 2);
 }
 
 /**

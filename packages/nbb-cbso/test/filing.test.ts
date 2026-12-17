@@ -1143,15 +1143,16 @@ describe("the social balance sheet", () => {
 
 	it("holds each column apart, the preceding exercise included", () => {
 		const filing = withSocial();
-		expect(filingValue(filing, "1001", "current")).toBe(0.2);
-		expect(filingValue(filing, "1002", "current")).toBe(0.1);
-		expect(filingValue(filing, "1003", "current")).toBe(0.25);
+		expect(filingValue(filing, "1001", "current")).toBe(0.3);
+		expect(filingValue(filing, "1002", "current")).toBe(0.2);
+		expect(filingValue(filing, "1003", "current")).toBe(0.4);
 		expect(filingValue(filing, "1003", "previous")).toBe(0.2);
 	});
 
-	it("writes people and hours without decimals and full-time equivalents as given", () => {
+	it("writes people and hours without decimals and full-time equivalents with one", () => {
+		const filing = withSocial({ "1053": { current: 1.46 } });
 		const value = (code: string) =>
-			withSocial().facts.find((fact) => fact.code === code)?.value;
+			filing.facts.find((fact) => fact.code === code)?.value;
 		expect(value("1051")).toBe("1");
 		expect(value("1013")).toBe("400");
 		expect(value("1053")).toBe("1.5");

@@ -4,7 +4,7 @@
 
 ### Added
 
-- **The social balance sheet can be filed.** Each column of section 11 (6.4, 6.7 or 6.17 in the association models) has its own rubric code, as the model numbers them: `1001` full-time, `1002` part-time, `1003` total, whose preceding exercise is its `previous`. The taxonomy labels the whole row `1001-1002-1003-1003P`, which made every column one rubric; those joined codes no longer exist. Headcounts and hours are written without decimals, and a fractional one is refused.
+- **The social balance sheet can be filed.** Each column of section 11 (6.4, 6.7 or 6.17 in the association models) has its own rubric code, as the model numbers them: `1001` full-time, `1002` part-time, `1003` total, whose preceding exercise is its `previous`. The taxonomy labels the whole row `1001-1002-1003-1003P`, which made every column one rubric; those joined codes no longer exist. Headcounts and hours are written without decimals, and a fractional one is refused; full-time equivalents are rounded to the one decimal their type takes.
 
 ### Fixed
 

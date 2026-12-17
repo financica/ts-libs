@@ -68,7 +68,7 @@ EUR, as plain numbers. Negative values take a minus sign. No thousands separator
 
 ### The social balance sheet
 
-Section 11 of `m87` (6.4, 6.7 and 6.17 of the association models) goes in `notes` like any other annex, one rubric per column: `1001` full-time, `1002` part-time, `1003` the total, with the preceding exercise as the `previous` of `1003`. Training costs are numbered per sex (`5801` men, `5811` women). Headcounts (`1051`, `2051`) and hours (`1011`, `5802`) are whole numbers and a fraction throws; full-time equivalents (`1003`, `1053`) may have decimals. The package does not say when the section is due: a company files it from its first employee, an association from 20 FTE.
+Section 11 of `m87` (6.4, 6.7 and 6.17 of the association models) goes in `notes` like any other annex, one rubric per column: `1001` full-time, `1002` part-time, `1003` the total, with the preceding exercise as the `previous` of `1003`. Training costs are numbered per sex (`5801` men, `5811` women). Headcounts (`1051`, `2051`) and hours (`1011`, `5802`) are whole numbers and a fraction throws; full-time equivalents (`1003`, `1053`) are rounded to one decimal. The package does not say when the section is due: a company files it from its first employee, an association from 20 FTE.
 
 ### Identification is mandatory and easily forgotten
 
