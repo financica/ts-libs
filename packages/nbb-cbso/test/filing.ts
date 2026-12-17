@@ -330,6 +330,45 @@ const address = (
 ): Address => ({ street, houseNumber, postalCode, ...extra });
 
 /**
+ * The abbreviated social balance sheet: a man full-time and a woman part-time,
+ * whose cost is the `62` of {@link MICRO_FILING}.
+ */
+export const SOCIAL_BALANCE: RubricAmounts = {
+	"1001": { current: 0.2 },
+	"1002": { current: 0.1 },
+	"1003": { current: 0.25, previous: 0.2 },
+	"1011": { current: 300 },
+	"1012": { current: 100 },
+	"1013": { current: 400, previous: 300 },
+	"1021": { current: 6000 },
+	"1022": { current: 2000 },
+	"1023": { current: 8000, previous: 8000 },
+	"1051": { current: 1 },
+	"1052": { current: 1 },
+	"1053": { current: 1.5 },
+	"1101": { current: 1 },
+	"1102": { current: 1 },
+	"1103": { current: 1.5 },
+	"1201": { current: 1 },
+	"1203": { current: 1 },
+	"12031": { current: 1 },
+	"12033": { current: 1 },
+	"1212": { current: 1 },
+	"1213": { current: 0.5 },
+	"12132": { current: 1 },
+	"12133": { current: 0.5 },
+	"1341": { current: 1 },
+	"1342": { current: 1 },
+	"1343": { current: 1.5 },
+	"2051": { current: 1 },
+	"2053": { current: 1 },
+	"5801": { current: 1 },
+	"5802": { current: 8 },
+	"5803": { current: 200 },
+	"58031": { current: 200 },
+};
+
+/**
  * The micro filing with every disclosure the model has filled in: directors,
  * auditors and representatives, the accountant declaration, the 6.3 lines,
  * 6.4, 6.6, participations and an unlimited-liability entity. Consistent with
@@ -345,6 +384,7 @@ export const FULL_MICRO_FILING: NbbFilingInput = {
 		"9220": { current: 1000 },
 		"9072": { current: 0 },
 		"9076": { current: 0 },
+		...SOCIAL_BALANCE,
 	},
 	directors: [
 		{

@@ -267,7 +267,7 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 				const fact: NbbFact = {
 					datapoint,
 					...(period ? { period } : {}),
-					value: formatAmount(value),
+					value: formatValue(datapoint.metric, value, code),
 					code,
 				};
 				const key = factKey(datapoint, period);
@@ -314,9 +314,19 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 /**
  * Amounts go out with two decimal places and a plain minus sign, which is what
  * the taxonomy's monetary types allow and the NBB's DAT 31 check polices.
+ *
+ * The social balance sheet also counts people and hours. Those are whole
+ * numbers (`int3`, `int4`), whose type refuses a decimal point, or full-time
+ * equivalents (`dec1`), which are written as given.
  */
-function formatAmount(value: number): string {
-	return value.toFixed(2);
+function formatValue(metric: string, value: number, code: string): string {
+	if (metric.startsWith("int")) {
+		if (!Number.isInteger(value)) {
+			throw new NbbBuildError(`"${code}" counts in whole numbers, not ${value}`);
+		}
+		return String(value);
+	}
+	return metric.startsWith("dec") ? String(value) : value.toFixed(2);
 }
 
 /**

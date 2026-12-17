@@ -20,6 +20,7 @@ import {
 	ASSOCIATION_FILING,
 	FULL_MICRO_FILING,
 	MICRO_FILING,
+	SOCIAL_BALANCE,
 	withBalanceSheet,
 } from "./filing.js";
 
@@ -1004,10 +1005,8 @@ describe("identification", () => {
 describe("check coverage", () => {
 	const result = validateNbbFiling(built());
 
-	it("leaves no check unresolved but the one known to be prose", () => {
-		// cx_11.00.0_0001 is stated as prose over a rubric this model does not
-		// carry, so there is nothing to pin it to.
-		expect(result.unresolved).toEqual(["cx_11.00.0_0001"]);
+	it("leaves no check unresolved", () => {
+		expect(result.unresolved).toEqual([]);
 	});
 
 	it("evaluates the arithmetic of every section the filing reports", () => {
@@ -1128,5 +1127,55 @@ describe("namespace declarations", () => {
 				Object.values(doc.namespaces).filter((uri) => !used.has(uri)),
 			).toEqual([]);
 		}
+	});
+});
+
+describe("the social balance sheet", () => {
+	const withSocial = (overrides: RubricAmounts = {}) =>
+		buildNbbFiling({
+			...MICRO_FILING,
+			notes: { ...MICRO_FILING.notes, ...SOCIAL_BALANCE, ...overrides },
+		});
+	const socialWarnings = (filing: NbbFiling) =>
+		validateNbbFiling(filing).warnings.filter((finding) =>
+			/^c[sx]_11/.test(finding.check),
+		);
+
+	it("holds each column apart, the preceding exercise included", () => {
+		const filing = withSocial();
+		expect(filingValue(filing, "1001", "current")).toBe(0.2);
+		expect(filingValue(filing, "1002", "current")).toBe(0.1);
+		expect(filingValue(filing, "1003", "current")).toBe(0.25);
+		expect(filingValue(filing, "1003", "previous")).toBe(0.2);
+	});
+
+	it("writes people and hours without decimals and full-time equivalents as given", () => {
+		const value = (code: string) =>
+			withSocial().facts.find((fact) => fact.code === code)?.value;
+		expect(value("1051")).toBe("1");
+		expect(value("1013")).toBe("400");
+		expect(value("1053")).toBe("1.5");
+		expect(value("1021")).toBe("6000.00");
+	});
+
+	it("refuses a fraction of a person", () => {
+		expect(() => withSocial({ "1051": { current: 1.5 } })).toThrow(NbbBuildError);
+	});
+
+	it("passes the published checks on consistent figures, evaluating them", () => {
+		const result = validateNbbFiling(withSocial());
+		expect(socialWarnings(withSocial())).toEqual([]);
+		expect(
+			result.evaluated.filter((check) => /^c[sx]_11/.test(check)).length,
+		).toBeGreaterThan(30);
+	});
+
+	it("names the columns of an equation that does not hold", () => {
+		const [finding] = socialWarnings(withSocial({ "1022": { current: 1000 } }));
+		expect(finding).toMatchObject({
+			severity: "warning",
+			rule: "1023 = 1021 + 1022",
+			codes: expect.arrayContaining(["1021", "1022", "1023"]),
+		});
 	});
 });

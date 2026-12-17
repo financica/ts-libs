@@ -66,6 +66,10 @@ Both the current and the preceding exercise are reported at the same instant, th
 
 EUR, as plain numbers. Negative values take a minus sign. No thousands separators. Two decimal places are accepted on submission; publication is without decimals. `null` means reported as nil, which is not the same as absent.
 
+### The social balance sheet
+
+Section 11 of `m87` (6.4, 6.7 and 6.17 of the association models) goes in `notes` like any other annex, one rubric per column: `1001` full-time, `1002` part-time, `1003` the total, with the preceding exercise as the `previous` of `1003`. Training costs are numbered per sex (`5801` men, `5811` women). Headcounts (`1051`, `2051`) and hours (`1011`, `5802`) are whole numbers and a fraction throws; full-time equivalents (`1003`, `1053`) may have decimals. The package does not say when the section is due: a company files it from its first employee, an association from 20 FTE.
+
 ### Identification is mandatory and easily forgotten
 
 `generalMeetingDate`, both exercise date ranges and `previousPeriodDataUnchanged` are all required by the model and are modelled explicitly for that reason. A correction names the deposit it corrects in `corrects` (its model, as the NBB lists it, and its language); the package then fills every cell the model asks of a correction (rule `oa_01.00.1_0015`), the enterprise number and closing date being the filing's own.
@@ -132,12 +136,12 @@ The datapoint table and the check list are both generated from the taxonomy by `
 
 | Module  | Datapoints | With a rubric code | Checks | Not applicable | Evaluated on the test fixture |
 | ------- | ---------- | ------------------ | ------ | -------------- | ----------------------------- |
-| `m87-f` | 1027       | 586                | 171    | 54             | 69                            |
-| `m04-f` | 894        | 595                | 179    | 54             | 73                            |
-| `m05-f` | 2139       | 1741               | 415    | 88             | —                             |
-| `m08-f` | 819        | 540                | 160    | 54             | —                             |
+| `m87-f` | 525        | 298                | 171    | 0              | 69                            |
+| `m04-f` | 462        | 311                | 179    | 0              | 71                            |
+| `m05-f` | 1047       | 807                | 415    | 0              | —                             |
+| `m08-f` | 414        | 276                | 160    | 0              | —                             |
 
-_Not applicable_ are checks about a section the model does not have — the social balance sheet, for a micro or abbreviated filing. Of the rest, a check is evaluated when it resolves unambiguously to one rubric per variable and the filing reports something for it; `validateNbbFiling` reports the others as `skipped` (nothing reported to check), `unresolved` (could not be pinned to its rubrics) or `notApplicable`. Where a variable is ambiguous, the taxonomy filters it loosely enough to match several rubrics and disambiguates through `implicitFiltering`; the generator applies implicit filtering and an exact-match preference, which resolves most but not all.
+_Not applicable_ are checks about a section the model does not have; no generated model has any today. Of the rest, a check is evaluated when it resolves unambiguously to one rubric per variable and the filing reports something for it; `validateNbbFiling` reports the others as `skipped` (nothing reported to check), `unresolved` (could not be pinned to its rubrics) or `notApplicable`. Where a variable is ambiguous, the taxonomy filters it loosely enough to match several rubrics and disambiguates through `implicitFiltering`; the generator applies implicit filtering and an exact-match preference, which resolves most but not all.
 
 Skipping is deliberate. Guessing which rubric an ambiguous variable meant would invent failures on filings that are in fact correct, and a rejected filing is what this package exists to prevent.
 

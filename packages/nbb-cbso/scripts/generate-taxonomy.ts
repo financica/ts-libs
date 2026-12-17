@@ -932,6 +932,101 @@ function dropOpeningBalanceArtifacts(datapoints: Datapoint[]): void {
 	}
 }
 
+/**
+ * Gives each column of a row its own rubric code.
+ *
+ * The social balance sheet prints one code per row and numbers its columns, so
+ * the taxonomy labels the whole row `1001-1002-1003-1003P`: full-time,
+ * part-time, total, and the total of the preceding exercise. The cells are
+ * separate datapoints and a message names them one by one (`1023 = 1021 +
+ * 1022`), so the row's label would make every column the same rubric. The
+ * cells come in column order; a trailing `P` is the last one's preceding
+ * column, which {@link resolveCode} already reads that way.
+ */
+function numberColumns(datapoints: Datapoint[]): void {
+	const rows = new Map<string, Datapoint[]>();
+	for (const datapoint of datapoints) {
+		if (!datapoint.code || !/^\d+(-\d+)+(-\d+P)?$/.test(datapoint.code)) continue;
+		const key = `${datapoint.section}|${datapoint.code}`;
+		rows.set(key, [...(rows.get(key) ?? []), datapoint]);
+	}
+	for (const [key, cells] of rows) {
+		const codes = cells[0]!.code!.split("-").filter((code) => !code.endsWith("P"));
+		if (codes.length !== cells.length) {
+			throw new Error(`${key}: ${cells.length} cells for ${codes.length} codes`);
+		}
+		for (const [index, cell] of cells.entries()) cell.code = codes[index]!;
+	}
+}
+
+/** A check as the formula states it, before its variables name rubrics. */
+interface UnboundCheck {
+	id: string;
+	kind: Check["kind"];
+	test: string;
+	preconditions: readonly string[];
+	equation: string | undefined;
+	variables: Omit<CheckVariable, "codes">[];
+}
+
+/** Resolves a check's variables to the rubrics of the model. */
+function bindCheck(
+	datapoints: readonly Datapoint[],
+	knownCodes: Set<string>,
+	raw: UnboundCheck,
+): Check {
+	const { equation } = raw;
+	const candidatesByVariable = new Map<string, Datapoint[]>();
+	const variables: CheckVariable[] = raw.variables.map((variable) => {
+		const { name, metric, dimensions, ...rest } = variable;
+		const candidates = datapoints.filter(
+			(d) =>
+				d.metric === metric &&
+				d.code !== undefined &&
+				matchesFilter(dimensions, d.dimensions),
+		);
+		// A filter naming exactly the dimensions a datapoint carries
+		// means that datapoint and no other. Only when nothing matches
+		// exactly is the filter genuinely open, as in "total assets
+		// equals total liabilities", where both sides share the one
+		// member the filter names.
+		const exact = candidates.filter((d) =>
+			sameDimensions(d.dimensions as Record<string, string>, dimensions),
+		);
+		const narrowed = exact.length > 0 ? exact : candidates;
+		candidatesByVariable.set(name, narrowed);
+		const codes = [...new Set(narrowed.map((d) => d.code!))].sort();
+		return { name, metric, dimensions, codes, ...rest };
+	});
+	const narrowed = applyImplicitFiltering(variables, candidatesByVariable);
+	const inferred = narrowed && consistentBindings(variables, narrowed);
+	const stated = equation && statedBinding(raw.test, equation, knownCodes);
+	// The social balance sheet states every column's equation as a check of its
+	// own, so nothing repeats and a stated binding is the whole answer.
+	const bindings =
+		stated && raw.kind === "social-balance"
+			? [stated.binding]
+			: mergeBindings(stated ? stated.binding : undefined, inferred);
+	const preceding = stated ? stated.preceding : [];
+	// A check whose equation names no rubric this model carries is about
+	// a section the model does not have. Saying so is not the same as
+	// failing to work it out, and the two must not be reported alike.
+	const notApplicable =
+		!bindings && !namesAnyRubric(equation ?? raw.test, knownCodes);
+	return {
+		id: raw.id,
+		kind: raw.kind,
+		section: sectionOfCheck(raw.id),
+		test: raw.test,
+		...(raw.preconditions.length ? { preconditions: raw.preconditions } : {}),
+		variables,
+		...(equation ? { equation } : {}),
+		...(bindings ? { bindings } : {}),
+		...(preceding.length ? { precedingColumn: preceding } : {}),
+		...(notApplicable ? { notApplicable: true } : {}),
+	};
+}
+
 // ── Generation ────────────────────────────────────────────────────────
 
 interface Options {
@@ -1045,6 +1140,7 @@ function generateModule(options: Options, model: string, part: string) {
 	dropOpeningBalanceArtifacts(datapoints);
 	datapoints = keepDeclaredCells(datapoints, cubesBySection);
 	addTypedCells(datapoints, cubesBySection);
+	numberColumns(datapoints);
 
 	const metrics = readMetrics(options);
 	const knownCodes = new Set(
@@ -1062,62 +1158,30 @@ function generateModule(options: Options, model: string, part: string) {
 		);
 		const equations = readAssertionEquations(path);
 		for (const raw of readFormulas(path, metrics)) {
-			const candidatesByVariable = new Map<string, Datapoint[]>();
-			const variables: CheckVariable[] = raw.variables.map((variable) => {
-				const dimensions = stripDefaultMembers(variable.dimensions);
-				const period = variable.dimensions["dim:prd"];
-				delete dimensions["dim:prd"];
-				const candidates = datapoints.filter(
-					(d) =>
-						d.metric === variable.metric &&
-						d.code !== undefined &&
-						matchesFilter(dimensions, d.dimensions),
-				);
-				// A filter naming exactly the dimensions a datapoint carries
-				// means that datapoint and no other. Only when nothing matches
-				// exactly is the filter genuinely open, as in "total assets
-				// equals total liabilities", where both sides share the one
-				// member the filter names.
-				const exact = candidates.filter((d) =>
-					sameDimensions(d.dimensions as Record<string, string>, dimensions),
-				);
-				const narrowed = exact.length > 0 ? exact : candidates;
-				candidatesByVariable.set(variable.name, narrowed);
-				const codes = [...new Set(narrowed.map((d) => d.code!))].sort();
-				return {
-					name: variable.name,
-					metric: variable.metric ?? "",
-					dimensions,
-					codes,
-					...(period ? { period } : {}),
-					...(variable.fallback ? { fallback: variable.fallback } : {}),
-				};
-			});
-			const narrowed = applyImplicitFiltering(variables, candidatesByVariable);
-			const inferred = narrowed && consistentBindings(variables, narrowed);
-			const equation = equations.get(raw.id);
-			const stated = equation && statedBinding(raw.test, equation, knownCodes);
-			const bindings = mergeBindings(stated?.binding, inferred);
-			const preceding = stated?.preceding ?? [];
-			// A check whose equation names no rubric this model carries is about
-			// a section the model does not have. Saying so is not the same as
-			// failing to work it out, and the two must not be reported alike.
-			const notApplicable =
-				!bindings && !namesAnyRubric(equation ?? raw.test, knownCodes);
-			checks.push({
-				id: raw.id,
-				kind,
-				section: sectionOfCheck(raw.id),
-				test: raw.test,
-				...(raw.preconditions.length
-					? { preconditions: raw.preconditions }
-					: {}),
-				variables,
-				...(equation ? { equation } : {}),
-				...(bindings ? { bindings } : {}),
-				...(preceding.length ? { precedingColumn: preceding } : {}),
-				...(notApplicable ? { notApplicable: true } : {}),
-			});
+			const periods = raw.variables.map((v) => v.dimensions["dim:prd"]);
+			checks.push(
+				bindCheck(datapoints, knownCodes, {
+					id: raw.id,
+					kind,
+					test: raw.test,
+					preconditions: raw.preconditions,
+					equation: equations.get(raw.id),
+					variables: raw.variables.map((variable, index) => {
+						const dimensions = stripDefaultMembers(variable.dimensions);
+						delete dimensions["dim:prd"];
+						const period = periods[index];
+						return {
+							name: variable.name,
+							metric: variable.metric ?? "",
+							dimensions,
+							...(period ? { period } : {}),
+							...(variable.fallback
+								? { fallback: variable.fallback }
+								: {}),
+						};
+					}),
+				}),
+			);
 		}
 	}
 
