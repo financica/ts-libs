@@ -128,8 +128,8 @@ const MONEY_LINE_RE =
 const moneyLineValue = (line: string): number | null =>
 	MONEY_LINE_RE.test(line) ? parseReceiptAmount(line) : null;
 
-/** Flatten the receipt markup to trimmed, non-empty text lines. */
-const receiptTextLines = (html: string): string[] => {
+/** Flatten the receipt markup to trimmed, non-empty text lines. Internal. */
+export const receiptTextLines = (html: string): string[] => {
 	const root = parse(html);
 	for (const element of root.querySelectorAll("style,script,head,title")) {
 		element.remove();

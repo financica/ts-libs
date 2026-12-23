@@ -33,6 +33,10 @@ export {
 	type StripeReceiptPage,
 } from "./receipt-page.js";
 export {
+	parseStripePaymentReceiptPage,
+	type StripePaymentReceipt,
+} from "./payment-receipt-page.js";
+export {
 	resolveStripeInvoiceUrl,
 	type ResolvedStripeInvoice,
 	type ResolvedStripeReceipt,

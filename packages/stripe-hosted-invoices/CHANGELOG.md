@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- `parseStripePaymentReceiptPage` reads the receipt of a payment that has no
+  invoice: merchant, receipt number, payment date, currency and the summary
+  items, which must add up to the amount paid. Any other layout (a tax or
+  discount row, another language, a bare `$`) returns `null`. Exported with
+  its result type, `StripePaymentReceipt`.
+- `node-html-parser` ^9.0.23, which drops the vulnerable `css-what` and
+  `domutils` that 0.1.0's `node-html-parser` ^7 pulled in.
+
 ## 0.1.0
 
 Initial release.

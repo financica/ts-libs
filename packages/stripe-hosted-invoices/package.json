@@ -1,6 +1,6 @@
 {
 	"name": "@financica/stripe-hosted-invoices",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Read a Stripe invoice, credit note or receipt from its public hosted URL without an API key, using the ephemeral-key protocol of Stripe's hosted invoice page.",
 	"keywords": [
 		"accounting",

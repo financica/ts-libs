@@ -134,6 +134,27 @@ if (result.receipt?.kind === "refund" && result.creditNotes.length === 0) {
 }
 ```
 
+### Payment receipts with no invoice
+
+A one-off payment (a Payment Link, a Checkout session without invoicing) has a receipt and no invoice, so there is nothing for `resolveStripeInvoiceUrl` to follow. `parseStripePaymentReceiptPage` reads the receipt page itself, in Stripe's English email layout: merchant, receipt number, payment date and the summary items, which must add up to the amount paid.
+
+```ts
+import { parseStripePaymentReceiptPage } from "@financica/stripe-hosted-invoices";
+
+const receipt = parseStripePaymentReceiptPage(html);
+// {
+//   merchantName: "Example Formations Ltd",
+//   merchantEmail: "billing@example.com", // or null
+//   receiptNumber: "1000-0001",
+//   paidOn: "2018-07-31",
+//   currency: "EUR",
+//   amountPaid: 295.2, // major units
+//   items: [{ description: "Example Formations - Order 10001", amount: 295.2 }],
+// }
+```
+
+It returns `null` for any layout it does not know rather than guess: a tax, discount, subtotal or shipping row, another language, a bare `$` (which names no single currency), items that do not add up, or a refund receipt (use `parseStripeReceiptPage` for those). Fetching the page is the caller's job; a `null` lets you hand the page you already have to another reader.
+
 ### Driving the steps yourself
 
 `resolveStripeInvoiceUrl` is a convenience over parts you can use directly:
