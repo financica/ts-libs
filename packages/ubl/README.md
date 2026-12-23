@@ -63,6 +63,13 @@ Zealand seller and buyer. `taxCategoryFromReasonOrRate`,
 `resolveTaxCategoryFromTaxAmounts` and `coerceLinesForSupplierVatStatus` take
 the specification to map onto its categories.
 
+Spread `specificationHeader("peppol-bis-selfbilling-3")` for a document the
+buyer issues in the seller's name (Peppol BIS Self-Billing 3.0). The serializer
+states type code 389 on an invoice and 261 on a credit note, and refuses any
+other but 527, the self-billed debit note. The model does not turn around: the
+seller is still `seller`. Only the transport does, since the buyer sends the
+document and the seller's endpoint receives it.
+
 ```typescript
 import { serializeUblInvoice, type UblInvoice } from "@financica/ubl/build";
 

@@ -5,6 +5,8 @@ import {
 	PEPPOL_BILLING_SPECIFICATIONS,
 	PEPPOL_BIS_CREDIT_NOTE_DOCUMENT_TYPE,
 	PEPPOL_BIS_INVOICE_DOCUMENT_TYPE,
+	PEPPOL_BIS_SELFBILLING_CREDIT_NOTE_DOCUMENT_TYPE,
+	PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE,
 	PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE,
 	PINT_AUNZ_INVOICE_DOCUMENT_TYPE,
 } from "../src/document-types";
@@ -45,16 +47,17 @@ describe("billingSpecificationOf", () => {
 		[PINT_AUNZ_INVOICE_DOCUMENT_TYPE, "pint-aunz"],
 		[PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE, "pint-aunz"],
 		["urn:peppol:pint:billing-1@aunz-1", "pint-aunz"],
+		[PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE, "peppol-bis-selfbilling-3"],
+		[PEPPOL_BIS_SELFBILLING_CREDIT_NOTE_DOCUMENT_TYPE, "peppol-bis-selfbilling-3"],
+		[
+			"urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0",
+			"peppol-bis-selfbilling-3",
+		],
 	] as const)("reads %s as %s", (value, expected) => {
 		expect(billingSpecificationOf(value)).toBe(expected);
 	});
 
 	it("names nothing else", () => {
-		expect(
-			billingSpecificationOf(
-				"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0::2.1",
-			),
-		).toBeNull();
 		// A-NZ BIS 3.0, retired in 2024, is not PINT A-NZ.
 		expect(
 			billingSpecificationOf(

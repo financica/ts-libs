@@ -15,6 +15,13 @@ export const INVOICE_TYPE_CODE = "380";
 /** UNTDID 1001 — credit note. */
 export const CREDIT_NOTE_TYPE_CODE = "381";
 
+/** UNTDID 1001 — self-billed invoice. */
+export const SELF_BILLED_INVOICE_TYPE_CODE = "389";
+/** UNTDID 1001 — self-billed debit note. */
+export const SELF_BILLED_DEBIT_NOTE_TYPE_CODE = "527";
+/** UNTDID 1001 — self-billed credit note. */
+export const SELF_BILLED_CREDIT_NOTE_TYPE_CODE = "261";
+
 /** UN/ECE Recommendation 20 — "one / piece" (the default line unit). */
 export const DEFAULT_UNIT_CODE = "C62";
 

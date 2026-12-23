@@ -38,10 +38,33 @@ export const PEPPOL_BIS_BILLING_CUSTOMIZATION_ID =
 	"urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
 
 /**
- * A Peppol billing specification an invoice or credit note is written to:
- * Peppol BIS Billing 3.0 in Europe, PINT A-NZ in Australia and New Zealand.
+ * The EN 16931 + Peppol BIS Self-Billing 3.0 customization
+ * (`cbc:CustomizationID`, BT-24).
  */
-export type PeppolBillingSpecification = "peppol-bis-billing-3" | "pint-aunz";
+export const PEPPOL_BIS_SELFBILLING_CUSTOMIZATION_ID =
+	"urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0";
+
+/** Peppol BIS Self-Billing 3.0 process (profile) identifier. */
+export const PEPPOL_BIS_SELFBILLING_PROCESS =
+	"urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0";
+
+/** Peppol BIS Self-Billing 3.0 invoice document type identifier. */
+export const PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE = `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##${PEPPOL_BIS_SELFBILLING_CUSTOMIZATION_ID}::2.1`;
+
+/** Peppol BIS Self-Billing 3.0 credit note document type identifier. */
+export const PEPPOL_BIS_SELFBILLING_CREDIT_NOTE_DOCUMENT_TYPE = `urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##${PEPPOL_BIS_SELFBILLING_CUSTOMIZATION_ID}::2.1`;
+
+/**
+ * A Peppol billing specification an invoice or credit note is written to:
+ * Peppol BIS Billing 3.0 in Europe, PINT A-NZ in Australia and New Zealand,
+ * and Peppol BIS Self-Billing 3.0 for a document the buyer issues in the
+ * seller's name. A self-billed document travels the other way: the buyer's
+ * access point sends it and the seller's endpoint receives it.
+ */
+export type PeppolBillingSpecification =
+	| "peppol-bis-billing-3"
+	| "pint-aunz"
+	| "peppol-bis-selfbilling-3";
 
 export interface PeppolBillingSpecificationIdentifiers {
 	/** `cbc:CustomizationID` (BT-24). */
@@ -71,12 +94,18 @@ export const PEPPOL_BILLING_SPECIFICATIONS: Record<
 		invoiceDocumentType: PINT_AUNZ_INVOICE_DOCUMENT_TYPE,
 		creditNoteDocumentType: PINT_AUNZ_CREDIT_NOTE_DOCUMENT_TYPE,
 	},
+	"peppol-bis-selfbilling-3": {
+		customizationId: PEPPOL_BIS_SELFBILLING_CUSTOMIZATION_ID,
+		profileId: PEPPOL_BIS_SELFBILLING_PROCESS,
+		invoiceDocumentType: PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE,
+		creditNoteDocumentType: PEPPOL_BIS_SELFBILLING_CREDIT_NOTE_DOCUMENT_TYPE,
+	},
 };
 
 /**
  * The billing specification a `cbc:CustomizationID` (BT-24) or a document type
- * identifier is written to, or null for anything else (self-billing, an
- * order, a national CIUS this package does not name).
+ * identifier is written to, or null for anything else (an order, a national
+ * CIUS this package does not name).
  *
  * A BIS Billing 3.0 customization may carry an extension after it (a national
  * CIUS such as XRechnung's `#conformant#…`), which is still BIS 3 on the wire;
@@ -91,20 +120,11 @@ export const billingSpecificationOf = (
 	if (value.includes("urn:fdc:peppol.eu:2017:poacc:billing:3.0")) {
 		return "peppol-bis-billing-3";
 	}
+	if (value.includes("urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0")) {
+		return "peppol-bis-selfbilling-3";
+	}
 	return null;
 };
-
-/** Peppol BIS Self-Billing 3.0 invoice document type identifier. */
-export const PEPPOL_BIS_SELFBILLING_INVOICE_DOCUMENT_TYPE =
-	"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0::2.1";
-
-/** Peppol BIS Self-Billing 3.0 credit note document type identifier. */
-export const PEPPOL_BIS_SELFBILLING_CREDIT_NOTE_DOCUMENT_TYPE =
-	"urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0::2.1";
-
-/** Peppol BIS Self-Billing 3.0 process (profile) identifier. */
-export const PEPPOL_BIS_SELFBILLING_PROCESS =
-	"urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0";
 
 /** Peppol Invoice Response (business-level accept/reject) document type identifier. */
 export const PEPPOL_BIS_INVOICE_RESPONSE_DOCUMENT_TYPE =

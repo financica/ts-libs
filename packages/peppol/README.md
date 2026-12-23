@@ -152,7 +152,8 @@ registration payloads.
 ## Billing specifications
 
 An invoice is written to one billing specification: Peppol BIS Billing 3.0 in
-Europe, PINT A-NZ in Australia and New Zealand. `PEPPOL_BILLING_SPECIFICATIONS`
+Europe, PINT A-NZ in Australia and New Zealand, Peppol BIS Self-Billing 3.0
+for a document the buyer issues in the seller's name. `PEPPOL_BILLING_SPECIFICATIONS`
 holds each one's customization, profile and document type identifiers, and
 `billingSpecificationOf` reads which one a customization or an advertised
 document type is, so a sender can pick the one a receiver accepts:
@@ -160,7 +161,7 @@ document type is, so a sender can pick the one a receiver accepts:
 ```ts
 import { billingSpecificationOf } from "@financica/peppol/document-types";
 
-billingSpecificationOf(advertisedDocumentType); // → "peppol-bis-billing-3" | "pint-aunz" | null
+billingSpecificationOf(advertisedDocumentType); // → "peppol-bis-billing-3" | "pint-aunz" | "peppol-bis-selfbilling-3" | null
 ```
 
 ## License

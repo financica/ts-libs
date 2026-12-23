@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- **Self-Billing 3.0 is a billing specification.** `PeppolBillingSpecification` gains `"peppol-bis-selfbilling-3"`, with its identifiers in `PEPPOL_BILLING_SPECIFICATIONS`, and `PEPPOL_BIS_SELFBILLING_CUSTOMIZATION_ID` is exported.
+
+### Changed
+
+- **`billingSpecificationOf` reads a self-billing customization or document type as `"peppol-bis-selfbilling-3"`.** It returned `null`.
+
 ## 0.12.0
 
 ### Added

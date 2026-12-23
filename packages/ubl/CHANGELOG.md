@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0
+
+### Added
+
+- **Self-billing.** A document whose `customizationId` is Self-Billing 3.0's (`specificationHeader("peppol-bis-selfbilling-3")`) serializes with the self-billed type code where the model names none: 389 for an invoice, 261 for a credit note. A type code the specification does not have (anything but 389 or 527 on an invoice, 261 on a credit note; PEPPOL-EN16931-P0100 and P0101) throws `UblBuildError`. The parties keep their places: the seller is the supplier, though the buyer issues and sends the document.
+
+### Changed
+
+- Requires `@financica/peppol` 0.13.0.
+
 ## 0.22.0
 
 ### Added

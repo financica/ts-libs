@@ -5,14 +5,21 @@ import {
 } from "@financica/peppol/document-types";
 import { UblBuildError } from "../errors";
 import type { UblInvoice, UblParty, UblTaxCategory } from "../types";
-import { GST_TAX_SCHEME_ID } from "./ubl/constants";
+import {
+	GST_TAX_SCHEME_ID,
+	SELF_BILLED_CREDIT_NOTE_TYPE_CODE,
+	SELF_BILLED_DEBIT_NOTE_TYPE_CODE,
+	SELF_BILLED_INVOICE_TYPE_CODE,
+} from "./ubl/constants";
 
 // A document is written to one billing specification, named by its
 // `cbc:CustomizationID` (BT-24): Peppol BIS Billing 3.0 in Europe, PINT A-NZ
-// in Australia and New Zealand. The model is the same for both. What differs
-// is the tax scheme the document states (VAT or GST), the tax categories it may
-// use, and the identifiers it must carry, and those are applied here, from
-// the customization, so a builder only has to set the header.
+// in Australia and New Zealand, Peppol BIS Self-Billing 3.0 for a document the
+// buyer issues in the seller's name. The model is the same for all. What
+// differs is the tax scheme the document states (VAT or GST), the tax
+// categories it may use, the identifiers it must carry and its type code, and
+// those are applied here, from the customization, so a builder only has to
+// set the header.
 
 export type { PeppolBillingSpecification } from "@financica/peppol/document-types";
 
@@ -126,7 +133,25 @@ const validatePintAunz = (doc: UblInvoice): void => {
  * @throws {UblBuildError} naming the rule.
  */
 export const validateSpecification = (doc: UblInvoice): void => {
-	if (documentSpecification(doc) === "pint-aunz") validatePintAunz(doc);
+	const specification = documentSpecification(doc);
+	if (specification === "pint-aunz") validatePintAunz(doc);
+	if (specification === "peppol-bis-selfbilling-3") validateSelfBilling(doc);
+};
+
+/** The type codes Self-Billing 3.0 has (UNCL1001-sbinv, UNCL1001-sbcn). */
+const SELF_BILLING_TYPE_CODES: Record<UblInvoice["documentType"], readonly string[]> = {
+	Invoice: [SELF_BILLED_INVOICE_TYPE_CODE, SELF_BILLED_DEBIT_NOTE_TYPE_CODE],
+	CreditNote: [SELF_BILLED_CREDIT_NOTE_TYPE_CODE],
+};
+
+/** PEPPOL-EN16931-P0100 (invoice) and P0101 (credit note), both fatal. */
+const validateSelfBilling = (doc: UblInvoice): void => {
+	const allowed = SELF_BILLING_TYPE_CODES[doc.documentType];
+	if (doc.invoiceTypeCode !== undefined && !allowed.includes(doc.invoiceTypeCode)) {
+		throw new UblBuildError(
+			`A self-billed ${doc.documentType === "CreditNote" ? "credit note" : "invoice"} takes type code ${allowed.join(" or ")} (invoiceTypeCode, BT-3, PEPPOL-EN16931-${doc.documentType === "CreditNote" ? "P0101" : "P0100"}), not ${doc.invoiceTypeCode}`,
+		);
+	}
 };
 
 const withScheme = (
@@ -144,13 +169,26 @@ const partyWithScheme = (
 		: party;
 
 /**
- * The document with its specification's tax scheme (`cac:TaxScheme/cbc:ID`)
- * on every tax category and party tax registration that states none: `GST`
- * under PINT A-NZ. A BIS document is returned as it is, so its default stays
- * the serializer's `VAT`.
+ * The document with what its specification states where the model is silent.
+ * PINT A-NZ: `GST` as the tax scheme (`cac:TaxScheme/cbc:ID`) of every tax
+ * category and party tax registration that names none. Self-Billing 3.0: the
+ * self-billed type code (BT-3), 389 or 261. A BIS Billing document is returned
+ * as it is, so its defaults stay the serializer's.
  */
 export const applySpecificationDefaults = (doc: UblInvoice): UblInvoice => {
-	if (documentSpecification(doc) !== "pint-aunz") return doc;
+	const specification = documentSpecification(doc);
+	if (specification === "peppol-bis-selfbilling-3") {
+		return doc.invoiceTypeCode === undefined
+			? {
+					...doc,
+					invoiceTypeCode:
+						doc.documentType === "CreditNote"
+							? SELF_BILLED_CREDIT_NOTE_TYPE_CODE
+							: SELF_BILLED_INVOICE_TYPE_CODE,
+				}
+			: doc;
+	}
+	if (specification !== "pint-aunz") return doc;
 	const scheme = GST_TAX_SCHEME_ID;
 	return {
 		...doc,

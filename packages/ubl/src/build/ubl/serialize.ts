@@ -885,7 +885,9 @@ const billingReference = (reference: UblBillingReference): XmlElement | null => 
  * XML string. The specification is the document's `customizationId`: absent,
  * it is BIS Billing 3.0; PINT A-NZ (`specificationHeader("pint-aunz")`) states
  * `GST` as the tax scheme wherever the model names none, and adds its own
- * rules (see `validateSpecification`).
+ * rules (see `validateSpecification`); Self-Billing 3.0
+ * (`specificationHeader("peppol-bis-selfbilling-3")`) states the self-billed
+ * type code, 389 or 261.
  *
  * Writes every EN 16931 business term the model holds, at its position in the
  * UBL 2.1 sequence: the header terms (`customizationId`, `profileId` and
