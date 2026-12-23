@@ -1,7 +1,8 @@
 /**
  * Deterministic parser for the receipt Stripe shows for a payment with no
- * invoice behind it (`dashboard.stripe.com/receipts/payment/<token>`). The page
- * is Stripe's email layout, flattened to one labelled block per line:
+ * invoice behind it (`pay.stripe.com/receipts/payment/<token>` and its
+ * dashboard forms). The page is Stripe's email layout, flattened to one
+ * labelled block per line:
  *
  *   Receipt from <merchant>
  *   Receipt #<number>
