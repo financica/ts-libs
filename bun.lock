@@ -14,6 +14,10 @@
         "vitest": "^5.1.2",
       },
     },
+    "packages/anaf-client": {
+      "name": "@financica/anaf-client",
+      "version": "0.1.0",
+    },
     "packages/be-biztax": {
       "name": "@financica/be-biztax",
       "version": "0.4.2",
@@ -30,6 +34,10 @@
       "dependencies": {
         "unpdf": "^1.8.1",
       },
+    },
+    "packages/bnr-client": {
+      "name": "@financica/bnr-client",
+      "version": "0.1.0",
     },
     "packages/camt053": {
       "name": "@financica/camt053",
@@ -244,9 +252,13 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
+    "@financica/anaf-client": ["@financica/anaf-client@workspace:packages/anaf-client"],
+
     "@financica/be-biztax": ["@financica/be-biztax@workspace:packages/be-biztax"],
 
     "@financica/be-vat-account": ["@financica/be-vat-account@workspace:packages/be-vat-account"],
+
+    "@financica/bnr-client": ["@financica/bnr-client@workspace:packages/bnr-client"],
 
     "@financica/camt053": ["@financica/camt053@workspace:packages/camt053"],
 
