@@ -1,6 +1,7 @@
 import {
 	AMOUNT_FORM_CHECK,
 	formatAmount,
+	HAS_CENTS,
 	isWholeEuros,
 	type AmountDecimals,
 } from "./amounts.js";
@@ -252,17 +253,12 @@ class Emitter {
 	}
 
 	/**
-	 * A euro amount of the accounts, in the form the filing chose. One with
-	 * cents in a whole-euro filing is a finding on its field (Royal Decree of
-	 * 29 April 2019, art. 3:64 §1).
+	 * A euro amount of the accounts, in the filing's {@link AmountDecimals}
+	 * form. One with cents in a whole-euro filing is a finding on its field.
 	 */
 	amount(field: string, value: number): string {
 		if (this.amountDecimals === 0 && !isWholeEuros(value)) {
-			this.rule(
-				AMOUNT_FORM_CHECK,
-				field,
-				"has cents, in accounts expressed in euros without decimals",
-			);
+			this.rule(AMOUNT_FORM_CHECK, field, HAS_CENTS);
 		}
 		return formatAmount(value, this.amountDecimals);
 	}
@@ -1275,7 +1271,7 @@ function emitInvesteeAccounts(
 			`${at}.equity`,
 			"met:am2",
 			{ ...base, "dim:bas": "bas:m37", "dim:ntr": "ntr:m4" },
-			accounts.equity.toFixed(2),
+			formatAmount(accounts.equity, 2),
 			{
 				typed,
 				unit: currency,
@@ -1285,7 +1281,7 @@ function emitInvesteeAccounts(
 			`${at}.netResult`,
 			"met:am2",
 			{ ...base, "dim:bas": "bas:m44", "dim:ntr": "ntr:m9" },
-			accounts.netResult.toFixed(2),
+			formatAmount(accounts.netResult, 2),
 			{
 				typed,
 				unit: currency,
@@ -1394,16 +1390,20 @@ function emitUnlimitedLiability(
 /** What {@link buildDisclosures} reads from a filing. */
 type DisclosureInput = Pick<
 	NbbFilingInput,
-	"taxonomy" | "directors" | "accountantDeclaration" | "disclosures"
+	| "taxonomy"
+	| "amountDecimals"
+	| "directors"
+	| "accountantDeclaration"
+	| "disclosures"
 > &
-	Partial<Pick<NbbFilingInput, "entity" | "amountDecimals">>;
+	Partial<Pick<NbbFilingInput, "entity">>;
 
 /** The facts and findings for every disclosure the input carries. */
 export function buildDisclosures(input: DisclosureInput): {
 	facts: NbbFact[];
 	findings: DisclosureFinding[];
 } {
-	const out = new Emitter(input.taxonomy, input.amountDecimals ?? 2);
+	const out = new Emitter(input.taxonomy, input.amountDecimals);
 	if (input.directors && input.directors.length > 0) {
 		emitDirectors(out, input.directors);
 	}
@@ -1477,7 +1477,9 @@ const probeFirm = (address: Address, memberNumber?: string): LegalPerson => ({
  * can write: both kinds of holder, a representative, a Belgian and a foreign
  * address, every optional field.
  */
-const PROBES: Readonly<Record<string, Omit<DisclosureInput, "taxonomy">>> = {
+const PROBES: Readonly<
+	Record<string, Omit<DisclosureInput, "taxonomy" | "amountDecimals">>
+> = {
 	directors: {
 		directors: PROBE_ADDRESSES.flatMap((address, index) => [
 			{
@@ -1600,7 +1602,8 @@ export function disclosureCapabilities(
 	return Object.fromEntries(
 		Object.entries(PROBES).map(([kind, probe]) => [
 			kind,
-			buildDisclosures({ taxonomy, ...probe }).findings.length === 0,
+			buildDisclosures({ taxonomy, amountDecimals: 2, ...probe }).findings
+				.length === 0,
 		]),
 	) as Record<DisclosureKind, boolean>;
 }

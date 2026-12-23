@@ -1,4 +1,4 @@
-import { AMOUNT_FORM_CHECK } from "./amounts.js";
+import { AMOUNT_FORM_CHECK, HAS_CENTS } from "./amounts.js";
 import { isMonetary, type Check, type CheckKind } from "./taxonomy.js";
 import type { Finding, ValidationResult } from "./types.js";
 import { filingValue, type NbbFiling } from "./build.js";
@@ -324,10 +324,23 @@ function structuralFindings(filing: NbbFiling): Finding[] {
 		}
 	}
 
-	// DAT 31: amounts are accepted to two decimal places, no further.
+	// DAT 31: amounts are accepted to two decimal places, no further. And a
+	// rubric with cents in a filing that says whole euros mixes the two forms
+	// (see `AmountDecimals`); disclosure amounts are reported by the builder.
+	const wholeEuros = filing.input.amountDecimals === 0;
 	for (const fact of filing.facts) {
 		if (!isMonetary(fact.datapoint.metric)) continue;
 		const decimals = fact.value.split(".")[1];
+		if (wholeEuros && fact.code && decimals) {
+			findings.push(
+				finding(
+					"error",
+					AMOUNT_FORM_CHECK,
+					`${fact.code} ${HAS_CENTS}: ${fact.value}`,
+					[fact.code],
+				),
+			);
+		}
 		if (decimals && decimals.length > 2) {
 			findings.push(
 				finding(
@@ -356,25 +369,6 @@ function structuralFindings(filing: NbbFiling): Finding[] {
 				`the check digits of "${entity.enterpriseNumber}" are wrong`,
 			),
 		);
-	}
-
-	// Royal Decree of 29 April 2019, art. 3:64 §1: euros without decimals, or
-	// with two, for the accounts as a whole. A rubric with cents in a filing
-	// that says whole euros is the mix the article leaves no room for.
-	// Disclosure amounts are reported on their own fields by the builder.
-	if (filing.input.amountDecimals === 0) {
-		for (const fact of filing.facts) {
-			if (!fact.code || !isMonetary(fact.datapoint.metric)) continue;
-			if (!fact.value.includes(".")) continue;
-			findings.push(
-				finding(
-					"error",
-					AMOUNT_FORM_CHECK,
-					`${fact.code} has cents, in accounts expressed in euros without decimals: ${fact.value}`,
-					[fact.code],
-				),
-			);
-		}
 	}
 
 	// The valuation rules are mandatory and free text, so only emptiness is

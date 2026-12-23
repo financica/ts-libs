@@ -177,8 +177,6 @@ describe("buildNbbFiling", () => {
 		).toEqual([]);
 	});
 
-	// Royal Decree of 29 April 2019, art. 3:64 §1: euros without decimals, or
-	// with two, for the accounts as a whole.
 	describe("accounts in whole euros", () => {
 		const whole = (overrides: RubricAmounts) =>
 			buildNbbFiling({

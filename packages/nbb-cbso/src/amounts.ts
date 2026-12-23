@@ -21,6 +21,8 @@ export type AmountDecimals = 0 | 2;
 
 /** The finding a filing that mixes the two forms is reported under. */
 export const AMOUNT_FORM_CHECK = "AR 3:64";
+/** What that finding says of the amount. */
+export const HAS_CENTS = "has cents, in accounts expressed in euros without decimals";
 
 /** Whether an amount carries no cents once written to two decimals. */
 export function isWholeEuros(value: number): boolean {
@@ -37,6 +39,5 @@ export function isWholeEuros(value: number): boolean {
  * `validateNbbFiling` reports it.
  */
 export function formatAmount(value: number, decimals: AmountDecimals): string {
-	const cents = value.toFixed(2);
-	return decimals === 0 && cents.endsWith(".00") ? cents.slice(0, -3) : cents;
+	return decimals === 0 && isWholeEuros(value) ? value.toFixed(0) : value.toFixed(2);
 }

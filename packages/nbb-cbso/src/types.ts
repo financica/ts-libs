@@ -410,10 +410,9 @@ export interface NbbFilingInput {
 	language: FilingLanguage;
 	/**
 	 * Whether the accounts are expressed in whole euros (`0`) or to the cent
-	 * (`2`). Royal Decree of 29 April 2019, art. 3:64 §1: a set of accounts is
-	 * one or the other, never both. `2` files the books' figures as they are
-	 * and leaves the rounding to the National Bank (art. 3:75 §4); under `0`
-	 * every amount has to be whole already, and one that is not is an error.
+	 * (`2`): one or the other, never both (Royal Decree of 29 April 2019, art.
+	 * 3:64 §1; see {@link AmountDecimals}). Under `0` every amount has to be
+	 * whole already, and one that is not is an error.
 	 */
 	amountDecimals: AmountDecimals;
 	entity: Entity;
