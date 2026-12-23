@@ -66,7 +66,7 @@ Worth knowing before mapping a ledger onto it; the taxonomy's rules enforce all 
 - **Open tables are typed dimensions.** A row of "other reserves" is the concept `OtherReserves` with a `d-ty:DescriptionTypedDimension` member the filer names, three characters or more.
 - **Closed lists are elements.** Legal form `610` is reported as the element `pfs-vl:XCode_LegalFormCode_610`. The builder does this from the code.
 - **Always required** for a company: the three "size of the company" lines (average workforce, turnover, balance sheet total, zero included), the general meeting minutes as a PDF annex, and, when a dividend is reported, the withholding tax acknowledgement.
-- **Amounts** are EUR with two decimals and `decimals="INF"`; positive is the default sign of every line.
+- **Amounts** are EUR to the cent and `decimals="INF"`; positive is the default sign of every line. Pass what the books and the tax computation carry, not figures rounded to the euro: every amount line of form 275.1 has two cent positions and the taxonomy types them `Monetary14D2ItemType` ("14 positions + 2 decimals", architecture guide, table 3). The annual accounts may be expressed in whole euros (Royal Decree of 29 April 2019, art. 3:64 §1), which is a rule about the accounts and not about the return.
 
 ## The mandatory chain
 

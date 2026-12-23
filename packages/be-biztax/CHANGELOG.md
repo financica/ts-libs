@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Documented that an amount is stated to the cent, with the form and the taxonomy datatype it follows from. The whole-euro form the annual accounts may take (Royal Decree of 29 April 2019, art. 3:64 §1) does not apply to the return. No change in output.
+
 ## 0.4.2
 
 - On `@financica/xbrl` 0.3.0, the version `@financica/nbb-cbso` writes with, so a company's two year-end declarations come from one XBRL writer. A return declared only the namespaces it uses before and still does; its output is unchanged.

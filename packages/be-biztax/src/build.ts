@@ -97,6 +97,7 @@ function lexical(
 		case "monetary":
 			if (typeof value !== "number" || !Number.isFinite(value))
 				return reject("a number");
+			// To the cent, never to the euro: see `FactInput.value`.
 			return value.toFixed(2);
 		case "decimal":
 			if (typeof value !== "number" || !Number.isFinite(value))

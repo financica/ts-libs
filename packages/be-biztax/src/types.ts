@@ -47,6 +47,14 @@ export interface FactInput {
 	 * Numbers for amounts, counts and rates (a rate is a fraction: 0.31);
 	 * booleans for checkboxes; bytes for a PDF annex; text otherwise. Dates are
 	 * `YYYY-MM-DD` text.
+	 *
+	 * An amount is in euros to the cent, as the books and the tax computation
+	 * carry it. The return has no whole-euro form: every amount line of form
+	 * 275.1 has two cent positions, and the taxonomy types them
+	 * `Monetary14D2ItemType`, "14 positions + 2 decimals" (be-tax architecture
+	 * guide, table 3). The annual accounts may be expressed in whole euros
+	 * (Royal Decree of 29 April 2019, art. 3:64 §1); that is a rule about the
+	 * accounts, and does not carry over to the return.
 	 */
 	value: number | boolean | string | Uint8Array;
 	/**
