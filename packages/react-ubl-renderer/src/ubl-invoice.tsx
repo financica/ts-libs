@@ -75,10 +75,7 @@ const schemed = (
 	id: { value: string; scheme?: string | undefined } | undefined,
 ): string | null => (id ? (id.scheme ? `${id.scheme}:${id.value}` : id.value) : null);
 
-const Field: React.FC<{ label: string; value: React.ReactNode }> = ({
-	label,
-	value,
-}) =>
+const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) =>
 	value ? (
 		<div className="ubl-field">
 			<dt>{label}</dt>

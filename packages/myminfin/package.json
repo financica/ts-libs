@@ -52,7 +52,7 @@
 		"jose": "^6.2.9"
 	},
 	"devDependencies": {
-		"fast-xml-parser": "^5.11.0"
+		"fast-xml-parser": "^5.12.1"
 	},
 	"engines": {
 		"node": ">=24"

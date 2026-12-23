@@ -69,8 +69,8 @@
 		"prepack": "bun run build"
 	},
 	"devDependencies": {
-		"fast-xml-parser": "^5.11.0",
-		"tsx": "^4.23.12"
+		"fast-xml-parser": "^5.12.1",
+		"tsx": "^4.23.16"
 	},
 	"engines": {
 		"node": ">=24"

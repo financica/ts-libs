@@ -3,5 +3,5 @@
 	"tabWidth": 4,
 	"printWidth": 88,
 	"trailingComma": "all",
-	"ignorePatterns": ["**/dist"]
+	"ignorePatterns": ["**/dist", "**/test/fixtures"]
 }

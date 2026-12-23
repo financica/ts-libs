@@ -53,7 +53,7 @@
 	},
 	"devDependencies": {
 		"saxon-js": "^2.7.0",
-		"stripe": "^22.5.0",
+		"stripe": "^22.6.2",
 		"xslt3": "^2.7.0"
 	},
 	"peerDependencies": {
