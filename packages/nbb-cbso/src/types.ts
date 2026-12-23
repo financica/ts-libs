@@ -1,3 +1,4 @@
+import type { AmountDecimals } from "./amounts.js";
 import type { TaxonomyModule } from "./taxonomy.js";
 
 /**
@@ -65,7 +66,8 @@ export type FilingLanguage = "fr" | "nl" | "de" | "en";
  * A figure reported for one rubric.
  *
  * Amounts are in EUR. Use a negative number for a negative figure; do not use
- * parentheses or thousands separators. Two decimal places are accepted.
+ * parentheses or thousands separators. Whether cents are allowed is the
+ * filing's {@link NbbFilingInput.amountDecimals | amountDecimals}.
  * `null` and an absent value both leave the cell out; a nil figure is `0`.
  */
 export interface RubricAmount {
@@ -406,6 +408,14 @@ export interface NbbFilingInput {
 	 */
 	taxonomy: TaxonomyModule;
 	language: FilingLanguage;
+	/**
+	 * Whether the accounts are expressed in whole euros (`0`) or to the cent
+	 * (`2`). Royal Decree of 29 April 2019, art. 3:64 §1: a set of accounts is
+	 * one or the other, never both. `2` files the books' figures as they are
+	 * and leaves the rounding to the National Bank (art. 3:75 §4); under `0`
+	 * every amount has to be whole already, and one that is not is an error.
+	 */
+	amountDecimals: AmountDecimals;
 	entity: Entity;
 	identification: Identification;
 

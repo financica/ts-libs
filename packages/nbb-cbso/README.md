@@ -24,6 +24,7 @@ import m87f from "@financica/nbb-cbso/taxonomies/26.0/m87-f";
 
 const filing: NbbFilingInput = {
 	taxonomy: m87f,
+	amountDecimals: 2,
 	language: "fr",
 	entity: {
 		enterpriseNumber: "0766280697",
@@ -64,7 +65,14 @@ Both the current and the preceding exercise are reported at the same instant, th
 
 ### Amounts
 
-EUR, as plain numbers. Negative values take a minus sign. No thousands separators. Two decimal places are accepted on submission; publication is without decimals. `null` means reported as nil, which is not the same as absent.
+EUR, as plain numbers. Negative values take a minus sign. No thousands separators. `null` means reported as nil, which is not the same as absent.
+
+`amountDecimals` says which form the accounts take, and the law allows two (Royal Decree of 29 April 2019 implementing the Companies and Associations Code, art. 3:64 §1): euros without decimals, which is the rule, or euros with two decimals, for accounts filed as a structured file. A set of accounts is one or the other.
+
+- **`2`, to the cent.** The books' figures go out as they are. The NBB runs its checks to the cent and rounds to whole euros itself on what it publishes (art. 3:75 §4; technical guide, §2.6), so nothing has to be rounded and every total stays the sum of its parts. This is the one to use when the figures come from a ledger.
+- **`0`, whole euros.** For accounts that were drawn up in whole euros. Amounts are written without a decimal point, and one that still has cents is an error (`AR 3:64`) rather than something the package rounds: rounding a figure on its own moves it away from the total it belongs to, and the statutory checks are equalities.
+
+An investee's equity and result (section 7.1) are quoted from its own accounts in its own currency, and are written to the cent either way.
 
 ### The social balance sheet
 

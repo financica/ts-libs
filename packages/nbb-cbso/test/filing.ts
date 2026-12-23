@@ -13,6 +13,7 @@ import m87f from "../src/taxonomies/26.0/m87-f.js";
  */
 export const MICRO_FILING: NbbFilingInput = {
 	taxonomy: m87f,
+	amountDecimals: 2,
 	language: "fr",
 	entity: {
 		enterpriseNumber: "0925590628",
@@ -174,6 +175,7 @@ export function withBalanceSheet(overrides: RubricAmounts): NbbFilingInput {
  */
 export const ASSOCIATION_FILING: NbbFilingInput = {
 	taxonomy: m04f,
+	amountDecimals: 2,
 	language: "fr",
 	entity: {
 		enterpriseNumber: "0925590628",

@@ -497,6 +497,15 @@ describe("sections 6.3, 6.4 and 6.6", () => {
 		);
 	});
 
+	it("reports a commitment with cents on its field, in accounts in whole euros", () => {
+		expect(
+			findings({ ...filing, amountDecimals: 0 }).filter(
+				(f) => f.check === "AR 3:64",
+			),
+		).toMatchObject([{ field: "disclosures.offBalanceSheet.other[0].amount" }]);
+		expect(findings(filing).filter((f) => f.check === "AR 3:64")).toEqual([]);
+	});
+
 	it("keeps the sign of an other off-balance commitment", () => {
 		expect(facts(ours, (m) => m.includes("bas=m99"))).toEqual(
 			[

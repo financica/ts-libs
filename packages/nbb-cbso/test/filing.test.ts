@@ -177,6 +177,43 @@ describe("buildNbbFiling", () => {
 		).toEqual([]);
 	});
 
+	// Royal Decree of 29 April 2019, art. 3:64 §1: euros without decimals, or
+	// with two, for the accounts as a whole.
+	describe("accounts in whole euros", () => {
+		const whole = (overrides: RubricAmounts) =>
+			buildNbbFiling({
+				...MICRO_FILING,
+				amountDecimals: 0,
+				balanceSheet: { ...MICRO_FILING.balanceSheet, ...overrides },
+			});
+		const mixed = (filing: ReturnType<typeof buildNbbFiling>) =>
+			validateNbbFiling(filing).errors.filter((f) => f.check === "AR 3:64");
+
+		it("writes every amount without a decimal point", () => {
+			const filing = whole({ "16": { current: -1234 } });
+			const amounts = filing.facts.filter((fact) =>
+				fact.datapoint.metric.startsWith("am"),
+			);
+			expect(amounts.length).toBeGreaterThan(10);
+			expect(amounts.filter((fact) => fact.value.includes("."))).toEqual([]);
+			expect(filingValue(filing, "16", "current")).toBe(-1234);
+			expect(mixed(filing)).toEqual([]);
+		});
+
+		it("refuses an amount with cents rather than rounding it", () => {
+			const filing = whole({ "16": { current: 1234.56 } });
+			expect(filingValue(filing, "16", "current")).toBe(1234.56);
+			expect(mixed(filing)).toMatchObject([{ severity: "error", codes: ["16"] }]);
+		});
+
+		it("is not what a filing to the cent is held to", () => {
+			const filing = buildNbbFiling(
+				withBalanceSheet({ "16": { current: 1234.56 } }),
+			);
+			expect(mixed(filing)).toEqual([]);
+		});
+	});
+
 	it("distinguishes a nil figure from an absent one", () => {
 		const filing = buildNbbFiling(
 			withBalanceSheet({ "16": { current: null, previous: 0 } }),

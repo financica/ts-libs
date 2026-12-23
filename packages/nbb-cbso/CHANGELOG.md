@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **A filing says whether its amounts are in whole euros or to the cent.** `NbbFilingInput.amountDecimals` is required: `2` writes the figures to the cent and leaves the rounding to the NBB, `0` writes them without a decimal point. The Royal Decree of 29 April 2019 allows either for accounts filed as a structured file (art. 3:64 §1) and the NBB rounds two-decimal accounts itself on publication (art. 3:75 §4), but a set of accounts is one or the other. Until now every amount went out with two decimals whatever the caller meant, so accounts rounded to the euro could carry cents in the annex. Under `0` an amount with cents is the error `AR 3:64`, on its rubric or its disclosure field; the package never rounds to the euro.
+
 ## 0.14.0
 
 ### Added

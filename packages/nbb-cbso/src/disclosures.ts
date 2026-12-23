@@ -1,3 +1,9 @@
+import {
+	AMOUNT_FORM_CHECK,
+	formatAmount,
+	isWholeEuros,
+	type AmountDecimals,
+} from "./amounts.js";
 import type { NbbFact } from "./build.js";
 import type { Datapoint, TaxonomyModule } from "./taxonomy.js";
 import type {
@@ -214,8 +220,6 @@ const isDate = (value: string) =>
 /** A token as `nonEmptyTokenStringItemType` reads it: whitespace collapsed. */
 const token = (value: string) => value.replace(/\s+/g, " ").trim();
 
-const formatAmount = (value: number) => value.toFixed(2);
-
 /** The member with its `m`, whether or not the caller wrote one. */
 const member = (domain: string, code: string) =>
 	`${domain}:${code.trim().startsWith("m") ? code.trim() : `m${code.trim()}`}`;
@@ -225,7 +229,10 @@ class Emitter {
 	readonly findings: DisclosureFinding[] = [];
 	private readonly cells = new Map<string, Datapoint>();
 
-	constructor(private readonly taxonomy: TaxonomyModule) {
+	constructor(
+		private readonly taxonomy: TaxonomyModule,
+		private readonly amountDecimals: AmountDecimals,
+	) {
 		for (const datapoint of taxonomy.datapoints) {
 			const metric = `${datapoint.metricPrefix ?? "met"}:${datapoint.metric}`;
 			this.cells.set(cellKey(metric, datapoint.dimensions), datapoint);
@@ -242,6 +249,22 @@ class Emitter {
 
 	warn(field: string, message: string): void {
 		this.findings.push({ severity: "warning", field, message });
+	}
+
+	/**
+	 * A euro amount of the accounts, in the form the filing chose. One with
+	 * cents in a whole-euro filing is a finding on its field (Royal Decree of
+	 * 29 April 2019, art. 3:64 §1).
+	 */
+	amount(field: string, value: number): string {
+		if (this.amountDecimals === 0 && !isWholeEuros(value)) {
+			this.rule(
+				AMOUNT_FORM_CHECK,
+				field,
+				"has cents, in accounts expressed in euros without decimals",
+			);
+		}
+		return formatAmount(value, this.amountDecimals);
 	}
 
 	/** A breach of one of the model's own completeness rules. */
@@ -881,7 +904,7 @@ function emitCommitments(
 			`${at}.amount`,
 			cells.amountMetric,
 			cells.amount,
-			formatAmount(line.amount),
+			out.amount(`${at}.amount`, line.amount),
 			{
 				typed,
 				period: "current",
@@ -1245,12 +1268,14 @@ function emitInvesteeAccounts(
 		out.emit(`${at}.currency`, "ccy-enum:list1", base, `ccy:m${currency}`, {
 			typed,
 		});
-		// In the investee's own currency, signed: a loss stays a loss.
+		// In the investee's own currency, signed: a loss stays a loss. Quoted
+		// from its accounts, so to the cent whatever form ours take: art. 3:64
+		// governs the amounts of the accounts being filed.
 		out.emit(
 			`${at}.equity`,
 			"met:am2",
 			{ ...base, "dim:bas": "bas:m37", "dim:ntr": "ntr:m4" },
-			formatAmount(accounts.equity),
+			accounts.equity.toFixed(2),
 			{
 				typed,
 				unit: currency,
@@ -1260,7 +1285,7 @@ function emitInvesteeAccounts(
 			`${at}.netResult`,
 			"met:am2",
 			{ ...base, "dim:bas": "bas:m44", "dim:ntr": "ntr:m9" },
-			formatAmount(accounts.netResult),
+			accounts.netResult.toFixed(2),
 			{
 				typed,
 				unit: currency,
@@ -1371,14 +1396,14 @@ type DisclosureInput = Pick<
 	NbbFilingInput,
 	"taxonomy" | "directors" | "accountantDeclaration" | "disclosures"
 > &
-	Partial<Pick<NbbFilingInput, "entity">>;
+	Partial<Pick<NbbFilingInput, "entity" | "amountDecimals">>;
 
 /** The facts and findings for every disclosure the input carries. */
 export function buildDisclosures(input: DisclosureInput): {
 	facts: NbbFact[];
 	findings: DisclosureFinding[];
 } {
-	const out = new Emitter(input.taxonomy);
+	const out = new Emitter(input.taxonomy, input.amountDecimals ?? 2);
 	if (input.directors && input.directors.length > 0) {
 		emitDirectors(out, input.directors);
 	}

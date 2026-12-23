@@ -1,6 +1,7 @@
+import { formatAmount } from "./amounts.js";
 import { buildDisclosures, type DisclosureFinding } from "./disclosures.js";
 import { NbbBuildError } from "./errors.js";
-import type { Datapoint, TaxonomyModule } from "./taxonomy.js";
+import { isMonetary, type Datapoint, type TaxonomyModule } from "./taxonomy.js";
 import type { NbbFilingInput, RubricAmounts } from "./types.js";
 
 /** A single value to report, bound to the datapoint that carries it. */
@@ -267,7 +268,9 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 				const fact: NbbFact = {
 					datapoint,
 					...(period ? { period } : {}),
-					value: formatValue(datapoint.metric, value, code),
+					value: isMonetary(datapoint.metric)
+						? formatAmount(value, input.amountDecimals)
+						: formatValue(datapoint.metric, value, code),
 					code,
 				};
 				const key = factKey(datapoint, period);
@@ -312,11 +315,10 @@ export function buildNbbFiling(input: NbbFilingInput): NbbFiling {
 }
 
 /**
- * Amounts go out with two decimal places and a plain minus sign, which is what
- * the taxonomy's monetary types allow and the NBB's DAT 31 check polices.
+ * A figure that is not an amount, in the lexical form its type takes.
  *
- * The social balance sheet also counts people and hours. Those are whole
- * numbers (`int3`, `int4`), whose type refuses a decimal point, or full-time
+ * The social balance sheet counts people and hours. Those are whole numbers
+ * (`int3`, `int4`), whose type refuses a decimal point, or full-time
  * equivalents (`dec1`), whose type takes one decimal, so they are rounded to it.
  */
 function formatValue(metric: string, value: number, code: string): string {
