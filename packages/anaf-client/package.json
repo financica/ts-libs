@@ -1,6 +1,6 @@
 {
 	"name": "@financica/anaf-client",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Zero-dependency client for ANAF's public taxpayer service: look Romanian companies up by CUI (name, address, trade register number, VAT and inactivity status) and validate the CUI check digit.",
 	"keywords": [
 		"anaf",

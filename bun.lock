@@ -16,7 +16,7 @@
     },
     "packages/anaf-client": {
       "name": "@financica/anaf-client",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "packages/be-biztax": {
       "name": "@financica/be-biztax",
@@ -37,7 +37,7 @@
     },
     "packages/bnr-client": {
       "name": "@financica/bnr-client",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "packages/camt053": {
       "name": "@financica/camt053",

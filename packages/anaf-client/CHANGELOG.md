@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+First version on npm; 0.1.0 was never published.
+
 ## 0.1.0
 
 Initial release.
