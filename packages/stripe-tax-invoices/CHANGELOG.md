@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 ### Changed
 
+- Reads PDFs with unpdf 3 (was 1.x).
 - `StripeTaxInvoiceParseError.cause` is declared `readonly` on the class, matching the error contract shared across this repository. No behaviour change.
+
+### Fixed
+
+- `isStripeTaxInvoice` and `parseStripeTaxInvoice` read a copy of the PDF bytes and leave the caller's buffer intact. Using `isStripeTaxInvoice` as a gate and then calling `parseStripeTaxInvoice` on the same `Uint8Array` or `ArrayBuffer` used to fail, because PDF.js took ownership of the bytes on the first read.
 
 ## 0.1.0
 

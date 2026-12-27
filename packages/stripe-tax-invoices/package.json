@@ -1,6 +1,6 @@
 {
 	"name": "@financica/stripe-tax-invoices",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Parser for the monthly PDF tax invoice Stripe issues for its own fees, which is only available from the Dashboard.",
 	"keywords": [
 		"accounting",
@@ -63,7 +63,7 @@
 		"prepack": "bun run build"
 	},
 	"dependencies": {
-		"unpdf": "^1.8.1"
+		"unpdf": "^3.1.0"
 	},
 	"engines": {
 		"node": ">=24"

@@ -1,6 +1,6 @@
 {
 	"name": "@financica/be-biztax",
-	"version": "0.4.2",
+	"version": "0.4.3",
 	"description": "Belgian corporate income tax returns for Biztax (FPS Finance): build, validate, render and read be-tax XBRL instance documents, and wrap them in a .biztax upload file.",
 	"keywords": [
 		"accounting",
@@ -69,7 +69,7 @@
 		"@financica/xbrl": "^0.3.0"
 	},
 	"devDependencies": {
-		"fast-xml-parser": "^5.11.0"
+		"fast-xml-parser": "^5.12.2"
 	},
 	"engines": {
 		"node": ">=24"

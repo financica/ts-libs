@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Changed
+
+- Embeds fonts with fontkit 3 (was 2.x), which ships its own types; `@types/fontkit` is no longer needed.
+
 ## 0.2.0
 
 ### Changed

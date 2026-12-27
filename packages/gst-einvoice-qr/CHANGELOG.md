@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Changed
 
+- **Requires Node.js 24** (was 18), like every package in this repository.
 - `GstQrError.cause` is declared `readonly` on the class, matching the error contract shared across this repository. No behaviour change.
 
 ## 0.1.0

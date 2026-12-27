@@ -1,6 +1,6 @@
 {
 	"name": "@financica/gst-einvoice-qr",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Decode the signed QR code on Indian GST e-invoices (IRP / IRN), verify its signature, and reconcile it against your own extraction of the invoice. Zero-dependency.",
 	"keywords": [
 		"accounting",

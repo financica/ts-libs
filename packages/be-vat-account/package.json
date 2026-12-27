@@ -1,6 +1,6 @@
 {
 	"name": "@financica/be-vat-account",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Parser for the Belgian VAT current-account statement PDF (Extrait de compte TVA / Uittreksel btw-rekening) from the FPS Finance, in PFORM671 and legacy layouts, French and Dutch.",
 	"keywords": [
 		"accounting",
@@ -76,7 +76,7 @@
 		"prepack": "bun run build"
 	},
 	"dependencies": {
-		"unpdf": "^1.8.1"
+		"unpdf": "^3.1.0"
 	},
 	"engines": {
 		"node": ">=24"

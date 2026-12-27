@@ -1,6 +1,6 @@
 {
 	"name": "@financica/nbb-cbso",
-	"version": "0.14.0",
+	"version": "0.15.0",
 	"description": "Belgian annual-accounts filing for the NBB/BNB Central Balance Sheet Office: build, validate and render NBB-CBSO XBRL instance documents.",
 	"keywords": [
 		"accounting",
@@ -75,7 +75,7 @@
 		"fflate": "^0.8.3"
 	},
 	"devDependencies": {
-		"fast-xml-parser": "^5.12.1"
+		"fast-xml-parser": "^5.12.2"
 	},
 	"engines": {
 		"node": ">=24"

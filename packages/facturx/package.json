@@ -1,6 +1,6 @@
 {
 	"name": "@financica/facturx",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Factur-X / ZUGFeRD (EN 16931 CII) hybrid e-invoices in TypeScript: parse and generate structured invoices and embed them in PDF/A-3.",
 	"keywords": [
 		"accounting",
@@ -81,10 +81,7 @@
 	"dependencies": {
 		"@cantoo/pdf-lib": "^2.8.4",
 		"fast-xml-parser": "^5.11.0",
-		"fontkit": "^2.0.4"
-	},
-	"devDependencies": {
-		"@types/fontkit": "^2.0.9"
+		"fontkit": "^3.1.1"
 	},
 	"engines": {
 		"node": ">=24"

@@ -41,8 +41,11 @@ const extractTextItems = async (page: PdfPage): Promise<TextItem[]> => {
 export const readPdf = async (
 	source: ArrayBuffer | Uint8Array,
 ): Promise<{ items: TextItem[]; rows: TextRow[] }> => {
-	const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
-	const doc = await getDocumentProxy(bytes);
+	// PDF.js takes ownership of the bytes it is given, so it gets a copy: the
+	// caller keeps a usable buffer and can read the same document again.
+	const doc = await getDocumentProxy(
+		source instanceof Uint8Array ? source.slice() : new Uint8Array(source.slice(0)),
+	);
 
 	const items: TextItem[] = [];
 	const rows: TextRow[] = [];
