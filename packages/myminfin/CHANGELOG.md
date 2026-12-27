@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0
+
+### Changed
+
+- **Belcotax fiches for income 2026 are written against version 9 of SPF's JSON schemas** (published 2026-12-10), so a fiche's `$s` is now `urn:f:d:2026:<fiche>:9`. Version 2, which 0.15.0 wrote, is the pre-opening draft and is no longer the published schema.
+
+### Added
+
+- **281.20 zones new in version 9:** `2055` and `2056` (the day the mandate started and ended, `YYYY-MM-DD`) and `2233` (gross total of the benefits in kind valued at a flat rate, which SPF require whenever zone 2099 names a flat-rate benefit or zone 4220 a percentage above zero).
+
 ## 0.15.0
 
 ### Added

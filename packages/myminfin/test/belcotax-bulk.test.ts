@@ -12,7 +12,7 @@ const fixtureLines = (name: string): unknown[] =>
 		.map((line) => JSON.parse(line) as unknown);
 
 /** SPF's example bulk, one entry per line, looked up by key. */
-const example = fixtureLines("exampleBelcotax2026.jsonl");
+const example = fixtureLines("validFile2026_9.jsonl");
 const exampleLine = (key: string): unknown => {
 	const found = example.find(
 		(line) =>
@@ -139,7 +139,7 @@ describe("serializeBelcotaxBulk: resources against SPF's examples", () => {
 describe("serializeBelcotaxBulk: 281.50", () => {
 	it.each([
 		[
-			"a9635d4b-175c-49fc-85b7-2d1262ce2264",
+			"485f4476-5ea2-4685-99be-5146aea87d5f",
 			{
 				sequenceNumber: "1",
 				commissions: 50,
@@ -152,7 +152,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 			},
 		],
 		[
-			"8f23ddcc-1be6-4df7-8b66-363131e56a6a",
+			"31f47ad9-44da-4044-bd8d-ccd0f6d86e50",
 			{
 				noPayment: false,
 				commissions: 50,
@@ -163,7 +163,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 			},
 		],
 		[
-			"fa46a041-a983-424e-ab12-a8dcffde6f39",
+			"00eb4fd8-e68a-410b-945d-b48f660ee3ca",
 			{
 				noPayment: true,
 				commissions: 50,
@@ -175,7 +175,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 			},
 		],
 		[
-			"6f6e3ddc-057e-4e8e-84d5-f0e0482d9d88",
+			"173741aa-3095-4e6d-9a67-524a6671aa52",
 			{
 				commissions: 50,
 				fees: 50,
@@ -195,7 +195,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 	});
 
 	it("reproduces the guardianship fiche, whose debtor is FPS Justice", () => {
-		const key = "7674d5e0-9798-420d-8c4b-d48ae2992a52";
+		const key = "06996d9a-90d6-4f77-901a-c37d223df0e7";
 		const out = serializeBelcotaxBulk(
 			[
 				{
@@ -217,7 +217,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 			{ incomeYear: 2026 },
 		);
 		expect(parse(out)).toEqual([
-			{ $s: "urn:f:d:2026:50:2", "2061": 0.3, ...SHORT_PARTIES, k: "F-1" },
+			{ $s: "urn:f:d:2026:50:9", "2061": 0.3, ...SHORT_PARTIES, k: "F-1" },
 		]);
 	});
 
@@ -228,7 +228,7 @@ describe("serializeBelcotaxBulk: 281.50", () => {
 		);
 		expect(parse(out)).toEqual([
 			{
-				$s: "urn:f:d:2026:50:2",
+				$s: "urn:f:d:2026:50:9",
 				"2061": 10,
 				"2205": "3",
 				...SHORT_PARTIES,
@@ -246,16 +246,17 @@ const SHORT_PARTIES = {
 
 describe("serializeBelcotaxBulk: 281.20", () => {
 	it.each([
-		["9e6c6942-e803-425e-8bfa-6b071b979d01", { "2060": 10000 }],
+		["0cc68822-ba31-4496-92fb-e9a2dde7f1de", { "2060": 10000 }],
 		[
-			"58bc0d57-e656-4aa3-81bd-1aa92ef5d738",
-			{ "2060": 10000, "2068": 5000, "2099": ["A", "I"] as const },
+			"80fae1e4-8bed-471b-99a1-336ed4e5d994",
+			{ "2060": 10000, "2068": 5000, "2099": ["A", "I"] as const, "2233": 5000 },
 		],
 		[
-			"0c348382-938e-495a-b799-86121412bffc",
+			"01815ba4-19b9-4d55-8f29-9ad02d814c08",
 			{
 				"2060": 5000,
 				"2079": 1000,
+				"2233": 1000,
 				"4220": [
 					{ "2106": 0.23 },
 					{ "2106": 0.535 },
@@ -265,11 +266,11 @@ describe("serializeBelcotaxBulk: 281.20", () => {
 			},
 		],
 		[
-			"b8b8dd38-565e-4aff-85e5-e2b7043f4fdf",
+			"bc35c880-e1fb-486f-b614-b09bfe58e67a",
 			{ "2033": "1", "2060": 5000, "2080": 1000, "4220": [{ "2106": 0 }] },
 		],
 		[
-			"7226d8b3-7b49-4dbb-ab4b-d6f20ebb6b12",
+			"cc9a1d4e-3c13-4a00-bbfb-5f1c92e48c26",
 			{ "2087": 10000, "2207": 5000, "2208": 5000 },
 		],
 	] as const)("reproduces SPF's example fiche %s", (key, zones) => {
@@ -297,7 +298,7 @@ describe("serializeBelcotaxBulk: 281.20", () => {
 		);
 		expect(parse(out)).toEqual([
 			{
-				$s: "urn:f:d:2026:20:2",
+				$s: "urn:f:d:2026:20:9",
 				"2226": 1200,
 				"4020": [{ "2092": "250", "2185": 12.35 }],
 				...SHORT_PARTIES,
@@ -318,6 +319,29 @@ describe("serializeBelcotaxBulk: deletions and replacements", () => {
 			{ incomeYear: 2026 },
 		);
 		expect(parse(out)).toEqual(fixtureLines("delete_fiche_and_ressource.jsonl"));
+	});
+	it("writes the mandate's start and end dates and refuses a malformed one", () => {
+		const fiche = (start: string): BelcotaxLine => ({
+			type: "281.20",
+			key: "F-3",
+			...PARTIES,
+			zones: { "2055": start, "2056": "2026-09-30", "2060": 100 },
+		});
+		expect(
+			parse(serializeBelcotaxBulk([fiche("2026-03-01")], { incomeYear: 2026 })),
+		).toEqual([
+			{
+				$s: "urn:f:d:2026:20:9",
+				"2055": "2026-03-01",
+				"2056": "2026-09-30",
+				"2060": 100,
+				...SHORT_PARTIES,
+				k: "F-3",
+			},
+		]);
+		expect(() =>
+			serializeBelcotaxBulk([fiche("01/03/2026")], { incomeYear: 2026 }),
+		).toThrow(/2055/);
 	});
 });
 
@@ -348,7 +372,7 @@ describe("serializeBelcotaxBulk: output shape", () => {
 			{ incomeYear: 2026, language: "nl" },
 		);
 		expect(parse(out).map((line) => (line as { $s: string }).$s)).toEqual([
-			"urn:f:d:2026:50:2:nl",
+			"urn:f:d:2026:50:9:nl",
 			"urn:r:d:c:1:de",
 		]);
 	});

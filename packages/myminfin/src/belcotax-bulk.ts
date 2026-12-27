@@ -9,8 +9,9 @@
 // year (`urn:f:d:<year>:<fiche>:<version>`), so each year needs its entry in
 // FICHE_SCHEMA_VERSIONS once SPF publish its schemas.
 //
-// Source: SPF Finances' "Schémas JSON préouverture" and "Exemples fictifs pour
-// les revenus 2026" (Belcotax-on-web technical documentation, October 2026).
+// Source: SPF Finances' "Schémas JSON 2026" (version 9, 2026-12-10), its
+// example file `validFile2026_9.jsonl` and the brochure for income 2026
+// (Belcotax-on-web technical documentation).
 // ---------------------------------------------------------------------------
 
 /** A line's schema language: labels and feedback. Optional; SPF's examples set it on resources only. */
@@ -19,7 +20,7 @@ export type BelcotaxLanguage = "fr" | "nl" | "de";
 type Optional<T> = T | null | undefined;
 
 /** Schema version of the fiches, per income year. */
-const FICHE_SCHEMA_VERSIONS: Readonly<Record<number, number>> = { 2026: 2 };
+const FICHE_SCHEMA_VERSIONS: Readonly<Record<number, number>> = { 2026: 9 };
 
 export interface BelcotaxAddress {
 	box?: Optional<string>;
@@ -202,7 +203,8 @@ type Fiche28120AmountZone =
 	| "2207"
 	| "2208"
 	| "2227"
-	| "2229";
+	| "2229"
+	| "2233";
 
 /** Overtime hours zones of the 281.20, capped at 120. */
 type Fiche28120HoursZone = "2196" | "2228" | "2230";
@@ -220,6 +222,10 @@ export type BelcotaxFiche28120Zones = {
 	"2033"?: Optional<"0" | "1">;
 	/** Supporting documents for a treaty exemption from withholding. */
 	"2035"?: Optional<"0" | "1">;
+	/** The day the mandate started, `YYYY-MM-DD`. */
+	"2055"?: Optional<string>;
+	/** The day the mandate ended, `YYYY-MM-DD`. */
+	"2056"?: Optional<string>;
 	"2099"?: Optional<readonly BelcotaxBenefitInKindCode[]>;
 	"2102"?: Optional<string>;
 	"2103"?: Optional<string>;
@@ -345,6 +351,7 @@ const SSIN =
 const EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PHONE = /^\+[0-9]{9,15}$/;
 const ALNUM = /^[a-zA-Z0-9]*$/;
+const ISO_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 function contactLine(line: BelcotaxContact, $s: string): JsonObject {
 	if (!EMAIL.test(line.email)) {
@@ -445,11 +452,7 @@ function personLine(line: BelcotaxPerson, $s: string): JsonObject {
 	if (Object.keys(ids).length > 0) out["i"] = ids;
 	setIf(out, "fn", names(line.firstNames, `${where}: first names`));
 	setIf(out, "ln", names(line.lastNames, `${where}: last names`));
-	setIf(
-		out,
-		"bd",
-		checked(line.birthDate, /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, `${where}: birth date`),
-	);
+	setIf(out, "bd", checked(line.birthDate, ISO_DATE, `${where}: birth date`));
 	setIf(out, "bp", bounded(line.birthPlace, 255, `${where}: birth place`));
 	setIf(out, "a", address(line.address, where));
 	return out;
@@ -541,6 +544,7 @@ const AMOUNT_ZONES_28120: readonly Fiche28120AmountZone[] = [
 	"2208",
 	"2227",
 	"2229",
+	"2233",
 ];
 const HOURS_ZONES_28120: readonly Fiche28120HoursZone[] = ["2196", "2228", "2230"];
 
@@ -550,6 +554,9 @@ function fiche28120Line(line: BelcotaxFiche28120, $s: string): JsonObject {
 	setIf(zones, "2010", present(line.sequenceNumber));
 	for (const zone of ["2031", "2033", "2035", "2102", "2103", "2205"] as const) {
 		setIf(zones, zone, present(z[zone]));
+	}
+	for (const zone of ["2055", "2056"] as const) {
+		setIf(zones, zone, checked(z[zone], ISO_DATE, `Zone ${zone} (date)`));
 	}
 	for (const zone of AMOUNT_ZONES_28120)
 		setIf(zones, zone, decimal(z[zone], zone, 2));
