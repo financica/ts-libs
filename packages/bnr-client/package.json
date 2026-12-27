@@ -1,6 +1,6 @@
 {
 	"name": "@financica/bnr-client",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Zero-dependency client for the National Bank of Romania's reference exchange rates: the latest publication, year files back to 2005 and date-range series, as BNR published them.",
 	"keywords": [
 		"accounting",

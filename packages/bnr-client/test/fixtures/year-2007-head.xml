@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="http://www.bnr.ro/xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.bnr.ro/xsd nbrfxrates.xsd">
+<Header>
+<Publisher>National Bank of Romania</Publisher>
+<PublishingDate>2011-10-31</PublishingDate>
+<MessageType>DR</MessageType>
+</Header>
+<Body>
+<Subject>Reference rates</Subject>
+<OrigCurrency>RON</OrigCurrency>
+<Cube date="2007-01-03">
+     <Rate currency="AUD">2.0157</Rate>
+     <Rate currency="BGN">-</Rate>
+     <Rate currency="CAD">2.1699</Rate>
+     <Rate currency="CHF">2.0787</Rate>
+     <Rate currency="CZK">0.1223</Rate>
+     <Rate currency="DKK">0.4501</Rate>
+     <Rate currency="EGP">0.4457</Rate>
+     <Rate currency="EUR">3.3560</Rate>
+     <Rate currency="GBP">4.9814</Rate>
+     <Rate currency="HUF" multiplier="100">1.3359</Rate>
+     <Rate currency="JPY" multiplier="100">2.1251</Rate>
+     <Rate currency="MDL">0.1984</Rate>
+     <Rate currency="NOK">0.4082</Rate>
+     <Rate currency="PLN">0.8774</Rate>
+     <Rate currency="RUB">-</Rate>
+     <Rate currency="SEK">0.3726</Rate>
+     <Rate currency="SKK">-</Rate>
+     <Rate currency="TRY">1.7896</Rate>
+     <Rate currency="USD">2.5374</Rate>
+     <Rate currency="XAU">51.9540</Rate>
+     <Rate currency="XDR">3.8335</Rate>
+</Cube>
+<Cube date="2007-01-04">
+     <Rate currency="AUD">2.0240</Rate>
+     <Rate currency="BGN">-</Rate>
+     <Rate currency="CAD">2.1999</Rate>
+     <Rate currency="CHF">2.0965</Rate>
+     <Rate currency="CZK">0.1227</Rate>
+     <Rate currency="DKK">0.4541</Rate>
+     <Rate currency="EGP">0.4530</Rate>
+     <Rate currency="EUR">3.3834</Rate>
+     <Rate currency="GBP">5.0195</Rate>
+     <Rate currency="HUF" multiplier="100">1.3408</Rate>
+     <Rate currency="JPY" multiplier="100">2.1641</Rate>
+     <Rate currency="MDL">0.2000</Rate>
+     <Rate currency="NOK">0.4096</Rate>
+     <Rate currency="PLN">0.8794</Rate>
+     <Rate currency="RUB">-</Rate>
+     <Rate currency="SEK">0.3740</Rate>
+     <Rate currency="SKK">-</Rate>
+     <Rate currency="TRY">1.8250</Rate>
+     <Rate currency="USD">2.5836</Rate>
+     <Rate currency="XAU">51.8913</Rate>
+     <Rate currency="XDR">3.8491</Rate>
+</Cube>
+</Body>
+</DataSet>

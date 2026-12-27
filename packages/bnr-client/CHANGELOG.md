@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- `parseBnrRates` no longer fails on the 2007 and 2009 year files: a rate BNR lists as `-`, on the days before it began quoting that currency, is left out.
+
 ## 0.1.1
 
 First version on npm; 0.1.0 was never published.

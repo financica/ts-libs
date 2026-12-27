@@ -6,6 +6,8 @@ const CUBE = /<Cube\b([^>]*)>([\s\S]*?)<\/Cube>/g;
 const RATE = /<Rate\b([^>]*)>([^<]*)<\/Rate>/g;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DECIMAL = /^\d+(?:\.\d+)?$/;
+// What a year file carries on the days before BNR began quoting a currency.
+const NOT_QUOTED = "-";
 
 const attribute = (attributes: string, name: string): string | undefined =>
 	new RegExp(`\\b${name}="([^"]*)"`).exec(attributes)?.[1];
@@ -43,6 +45,7 @@ export const parseBnrRates = (xml: string): BnrRate[] | null => {
 			if (!currency || !/^[A-Z]{3}$/.test(currency)) {
 				throw new BnrParseError(`BNR feed: a Rate on ${date} has no currency`);
 			}
+			if (value === NOT_QUOTED) continue;
 			if (
 				!DECIMAL.test(value) ||
 				!Number.isInteger(multiplier) ||

@@ -93,6 +93,15 @@ describe("parseBnrRates", () => {
 		});
 	});
 
+	it("leaves out a currency on the days BNR had not quoted it yet", () => {
+		const rates = parseBnrRates(fixture("year-2007-head.xml")) ?? [];
+		expect(new Set(rates.map((rate) => rate.date))).toEqual(
+			new Set(["2007-01-03", "2007-01-04"]),
+		);
+		expect(rates.some((rate) => rate.currency === "EUR")).toBe(true);
+		expect(rates.filter((rate) => rate.currency === "BGN")).toEqual([]);
+	});
+
 	it("returns null for a document that is not a BNR rate feed", () => {
 		expect(parseBnrRates("<html><body>maintenance</body></html>")).toBeNull();
 		expect(
