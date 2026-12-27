@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.1
+
+### Fixed
+
+- **A parsed attachment's `base64Content` is the canonical `xsd:base64Binary` form, without whitespace.** `cbc:EmbeddedDocumentBinaryObject` is an `xsd:base64Binary`, whose whitespace facet is collapse, so a sender may break the content over lines (XML Schema Part 2: Datatypes, 3.2.16). `parseUblInvoice` and `extractUblEmbeddedAttachments` used to trim only the ends, handing line-wrapped content to consumers that need an unbroken string. Content outside the grammar (a character outside the base64 alphabet, a length that is not whole quads, padding the last quad cannot carry) now throws `UblParseError` instead of passing through.
+
+### Added
+
+- `canonicalBase64Binary`, the same reading for any `xsd:base64Binary` value: the canonical form, or `null` for one outside the grammar.
+
 ## 0.23.0
 
 ### Added

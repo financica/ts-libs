@@ -3,6 +3,7 @@ export {
 	isPdfLikeAttachment,
 	type UblEmbeddedAttachment,
 } from "./attachments.js";
+export { canonicalBase64Binary } from "./base64-binary.js";
 export { UblBuildError, UblParseError } from "./errors.js";
 export { parseUblInvoice } from "./parser.js";
 export {

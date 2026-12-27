@@ -316,7 +316,7 @@ export interface UblAttachment {
 	mimeCode?: string | undefined;
 	/** `cbc:DocumentDescription` (BT-123). */
 	description?: string | undefined;
-	/** Base64-encoded document bytes (BT-125). */
+	/** Base64-encoded document bytes (BT-125). Parsed documents carry the canonical form, without whitespace. */
 	base64Content?: string | undefined;
 	/** `cac:ExternalReference/cbc:URI` (BT-124). */
 	externalUri?: string | undefined;

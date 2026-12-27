@@ -6,6 +6,7 @@ import {
 	extractUblEmbeddedAttachments,
 	isPdfLikeAttachment,
 } from "../src/attachments.js";
+import { canonicalBase64Binary } from "../src/base64-binary.js";
 import { UblParseError } from "../src/errors.js";
 
 const readFixture = (name: string) =>
@@ -41,12 +42,63 @@ describe("extractUblEmbeddedAttachments", () => {
 		);
 	});
 
+	const withContent = (content: string) =>
+		readFixture("ubl-invoice-with-attachment.xml").replace(
+			">SGVsbG8=</cbc:EmbeddedDocumentBinaryObject>",
+			`>${content}</cbc:EmbeddedDocumentBinaryObject>`,
+		);
+
+	it("returns line-wrapped content in canonical form", () => {
+		const encoded = Buffer.from("%PDF-1.7 wrapped".repeat(20)).toString("base64");
+		const wrapped = (encoded.match(/.{1,76}/g) ?? []).join("\r\n");
+		const [attachment] = extractUblEmbeddedAttachments(
+			withContent(`\n\t${wrapped}\n      `),
+		);
+		expect(attachment?.base64Content).toBe(encoded);
+		expect(attachment?.sizeBytes).toBe(Buffer.from(encoded, "base64").length);
+	});
+
+	it("throws UblParseError for content outside the base64Binary grammar", () => {
+		expect(() => extractUblEmbeddedAttachments(withContent("SGVsbG8"))).toThrow(
+			UblParseError,
+		);
+	});
+
 	it("throws UblParseError for malformed XML", () => {
 		expect(() => extractUblEmbeddedAttachments("not xml")).toThrow(UblParseError);
 	});
 
 	it("throws UblParseError for XML that is not a UBL invoice", () => {
 		expect(() => extractUblEmbeddedAttachments("<html/>")).toThrow(UblParseError);
+	});
+});
+
+describe("canonicalBase64Binary", () => {
+	it.each([
+		["", ""],
+		[" \n ", ""],
+		["SGVsbG8=", "SGVsbG8="],
+		["SGVs\r\n\tbG8 =", "SGVsbG8="],
+		["SGk=", "SGk="],
+		["SA==", "SA=="],
+		["SGVsbG8h", "SGVsbG8h"],
+	])("%j is %j", (lexical, canonical) => {
+		expect(canonicalBase64Binary(lexical)).toBe(canonical);
+	});
+
+	it.each([
+		["a character outside the alphabet", "SGVs*G8="],
+		["a length that is not whole quads", "SGVsbG8"],
+		["padding inside the value", "SG=sbG8="],
+		["padding bits the last quad cannot carry", "SGl="],
+		["three padding characters", "S==="],
+	])("refuses %s", (_, lexical) => {
+		expect(canonicalBase64Binary(lexical)).toBeNull();
+	});
+
+	it("takes a large value", () => {
+		const encoded = Buffer.alloc(12 * 1024 * 1024).toString("base64");
+		expect(canonicalBase64Binary(encoded)).toBe(encoded);
 	});
 });
 

@@ -22,6 +22,7 @@ import type {
 	UblTaxTotal,
 } from "./types.js";
 import { UblParseError } from "./errors.js";
+import { canonicalBase64Binary } from "./base64-binary.js";
 import { CAC_NS, CBC_NS, parseXmlDocument } from "./xml-dom.js";
 
 // --- DOM helpers ---
@@ -633,7 +634,12 @@ function parseAttachments(root: Element): {
 		const externalRef = cacElement(attachment, "ExternalReference");
 
 		if (binaryEl) {
-			const content = binaryEl.textContent?.trim();
+			const content = canonicalBase64Binary(binaryEl.textContent ?? "");
+			if (content === null) {
+				throw new UblParseError(
+					"Attachment content is not base64 (cbc:EmbeddedDocumentBinaryObject)",
+				);
+			}
 			if (content) {
 				attachments.push({
 					id: refId,

@@ -5,7 +5,8 @@ import type { UblAttachment } from "./types.js";
 /**
  * An embedded attachment extracted from a UBL document's
  * `AdditionalDocumentReference` entries, with its binary content still
- * base64-encoded. `sizeBytes` is the decoded size.
+ * base64-encoded, in canonical form (no whitespace). `sizeBytes` is the
+ * decoded size.
  */
 export interface UblEmbeddedAttachment {
 	id?: string | undefined;
@@ -40,7 +41,7 @@ export const extractUblEmbeddedAttachments = (xml: string): UblEmbeddedAttachmen
 
 	return parsed.attachments
 		.map((attachment, index): UblEmbeddedAttachment | null => {
-			const base64Content = attachment.base64Content?.trim();
+			const { base64Content } = attachment;
 			if (!base64Content) return null;
 			return {
 				id: attachment.id,
