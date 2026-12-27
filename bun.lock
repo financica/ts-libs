@@ -39,6 +39,10 @@
       "name": "@financica/bnr-client",
       "version": "0.1.2",
     },
+    "packages/brreg-client": {
+      "name": "@financica/brreg-client",
+      "version": "0.1.0",
+    },
     "packages/camt053": {
       "name": "@financica/camt053",
       "version": "0.4.0",
@@ -179,6 +183,10 @@
         "@xmldom/xmldom": "^0.9.11",
       },
     },
+    "packages/vies-client": {
+      "name": "@financica/vies-client",
+      "version": "0.1.0",
+    },
     "packages/xbrl": {
       "name": "@financica/xbrl",
       "version": "0.3.0",
@@ -260,6 +268,8 @@
 
     "@financica/bnr-client": ["@financica/bnr-client@workspace:packages/bnr-client"],
 
+    "@financica/brreg-client": ["@financica/brreg-client@workspace:packages/brreg-client"],
+
     "@financica/camt053": ["@financica/camt053@workspace:packages/camt053"],
 
     "@financica/coda": ["@financica/coda@workspace:packages/coda"],
@@ -295,6 +305,8 @@
     "@financica/stripe-ubl": ["@financica/stripe-ubl@workspace:packages/stripe-ubl"],
 
     "@financica/ubl": ["@financica/ubl@workspace:packages/ubl"],
+
+    "@financica/vies-client": ["@financica/vies-client@workspace:packages/vies-client"],
 
     "@financica/xbrl": ["@financica/xbrl@workspace:packages/xbrl"],
 

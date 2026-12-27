@@ -13,6 +13,7 @@ its own.
 | [`@financica/be-biztax`](packages/be-biztax)                           | 0.4.1   | Belgian corporate income tax returns for Biztax: build, validate, render and read the be-tax XBRL instance and the `.biztax` file |
 | [`@financica/be-vat-account`](packages/be-vat-account)                 | 0.3.0   | Belgian VAT current-account statement (Extrait de compte TVA) PDF parser                                                          |
 | [`@financica/bnr-client`](packages/bnr-client)                         | 0.1.2   | National Bank of Romania reference exchange rates: latest publication, year files and date-range series                           |
+| [`@financica/brreg-client`](packages/brreg-client)                     | 0.1.0   | Norway's Brønnøysund entity register by organisation number: identity, VAT registration, bankruptcy and struck-off status         |
 | [`@financica/camt053`](packages/camt053)                               | 0.4.0   | ISO 20022 CAMT.053 (Bank-to-Customer Statement) XML parser                                                                        |
 | [`@financica/coda`](packages/coda)                                     | 0.3.0   | Belgian CODA (coded statement of account) bank file parser and serializer                                                         |
 | [`@financica/ecb-client`](packages/ecb-client)                         | 0.2.1   | European Central Bank euro FX reference rates, with historical lookups and last-business-day fallback                             |
@@ -31,6 +32,7 @@ its own.
 | [`@financica/stripe-tax-invoices`](packages/stripe-tax-invoices)       | 0.1.0   | PDF parser for Stripe's monthly tax invoice for its own fees                                                                      |
 | [`@financica/stripe-ubl`](packages/stripe-ubl)                         | 4.1.1   | Convert Stripe invoices and credit notes into Peppol BIS Billing 3.0 UBL                                                          |
 | [`@financica/ubl`](packages/ubl)                                       | 0.19.2  | UBL invoices: parse, build and serialize Peppol BIS Billing 3.0                                                                   |
+| [`@financica/vies-client`](packages/vies-client)                       | 0.1.0   | EU VAT number check at VIES: validity, name and address, consultation numbers, transient refusals                                 |
 | [`@financica/xbrl`](packages/xbrl)                                     | 0.2.0   | XBRL 2.1 instance document parser and serializer                                                                                  |
 
 ## Getting started

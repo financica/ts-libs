@@ -1,0 +1,67 @@
+{
+	"name": "@financica/brreg-client",
+	"version": "0.1.0",
+	"description": "Zero-dependency client for Norway's Brønnøysund Register Centre: entities by organisation number (name, legal form, addresses, industry codes, VAT registration, bankruptcy and winding-up, struck-off status) and the organisation number check digit.",
+	"keywords": [
+		"bronnoysund",
+		"brreg",
+		"company-lookup",
+		"enhetsregisteret",
+		"norway",
+		"organisation-number",
+		"orgnr",
+		"tax-id",
+		"typescript",
+		"vat"
+	],
+	"homepage": "https://github.com/financica/ts-libs/tree/main/packages/brreg-client#readme",
+	"bugs": "https://github.com/financica/ts-libs/issues",
+	"license": "MIT",
+	"author": "Financica",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/financica/ts-libs.git",
+		"directory": "packages/brreg-client"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx",
+		"!src/**/__tests__/**",
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"clean": "rm -rf dist",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "vitest run --root ../.. --project @financica/brreg-client",
+		"test:watch": "vitest --root ../.. --project @financica/brreg-client",
+		"test:coverage": "vitest --root ../.. --project @financica/brreg-client run --coverage",
+		"ci": "bun run lint && bun run format:check && bun run build && bun run typecheck && bun run test",
+		"prepack": "bun run build"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

@@ -1,0 +1,91 @@
+{
+	"_links": {
+		"self": {
+			"href": "https://data.brreg.no/enhetsregisteret/api/enheter/919790369"
+		}
+	},
+	"aktivitet": [
+		"Kjøp, salg og utleie av vare- og lastebiler."
+	],
+	"antallAnsatte": 24,
+	"erIKonsern": false,
+	"forretningsadresse": {
+		"adresse": [
+			"Hjortlandsvegen 1"
+		],
+		"kommune": "BERGEN",
+		"kommunenummer": "4601",
+		"land": "Norge",
+		"landkode": "NO",
+		"postnummer": "5135",
+		"poststed": "FLAKTVEIT"
+	},
+	"harRegistrertAntallAnsatte": true,
+	"historiskeNavn": [
+		{
+			"fraDato": "2017-10-26 11:34:05",
+			"navn": "ABE INVESTERING AS",
+			"tilDato": "2020-05-18 12:47:46"
+		},
+		{
+			"fraDato": "2020-05-18 12:47:46",
+			"navn": "QUICK INVESTERING AS",
+			"tilDato": "2022-09-02 15:20:49"
+		},
+		{
+			"fraDato": "2022-09-02 15:20:49",
+			"navn": "QUICK LOGISTIKK AS",
+			"tilDato": "2026-10-12 13:52:45"
+		}
+	],
+	"institusjonellSektorkode": {
+		"beskrivelse": "Private aksjeselskaper mv.",
+		"kode": "2100"
+	},
+	"kapital": {
+		"antallAksjer": 300,
+		"belop": 300000.0,
+		"innfortDato": "2019-01-28",
+		"type": "Aksjekapital",
+		"valuta": "NOK"
+	},
+	"konkurs": true,
+	"konkursdato": "2026-11-23",
+	"maalform": "Bokmål",
+	"naeringskode1": {
+		"beskrivelse": "Logistikktjenester",
+		"kode": "52.250"
+	},
+	"navn": "123 TRANSPORT AS",
+	"organisasjonsform": {
+		"_links": {
+			"self": {
+				"href": "https://data.brreg.no/enhetsregisteret/api/organisasjonsformer/AS"
+			}
+		},
+		"beskrivelse": "Aksjeselskap",
+		"kode": "AS"
+	},
+	"organisasjonsnummer": "919790369",
+	"paategninger": [],
+	"registreringsdatoAntallAnsatteEnhetsregisteret": "2026-11-11",
+	"registreringsdatoAntallAnsatteNAVAaregisteret": "2026-11-10",
+	"registreringsdatoEnhetsregisteret": "2017-10-26",
+	"registreringsdatoForetaksregisteret": "2017-10-26",
+	"registrertIForetaksregisteret": true,
+	"registrertIFrivillighetsregisteret": false,
+	"registrertIMvaregisteret": false,
+	"registrertIPartiregisteret": false,
+	"registrertIStiftelsesregisteret": false,
+	"respons_klasse": "Enhet",
+	"sisteInnsendteAarsregnskap": "2024",
+	"stiftelsesdato": "2017-10-12",
+	"underAvvikling": false,
+	"underTvangsavviklingEllerTvangsopplosning": false,
+	"vedtektsdato": "2026-09-18",
+	"vedtektsfestetFormaal": [
+		"Transportvirksomhet, annen tjenesteytende virksomhet innen transport,",
+		"bilservice, kjøp, salg og utleie av transportmidler samt deltakelse i",
+		"andre selskaper og prosjekter."
+	]
+}

@@ -1,0 +1,66 @@
+{
+	"name": "@financica/vies-client",
+	"version": "0.1.0",
+	"description": "Zero-dependency client for VIES, the European Commission's EU VAT number check: validity, registered name and address, consultation numbers, and member-state refusals told apart from bad input.",
+	"keywords": [
+		"company-lookup",
+		"eu",
+		"european-commission",
+		"tax-id",
+		"typescript",
+		"vat",
+		"vat-number",
+		"vat-validation",
+		"vies"
+	],
+	"homepage": "https://github.com/financica/ts-libs/tree/main/packages/vies-client#readme",
+	"bugs": "https://github.com/financica/ts-libs/issues",
+	"license": "MIT",
+	"author": "Financica",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/financica/ts-libs.git",
+		"directory": "packages/vies-client"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx",
+		"!src/**/__tests__/**",
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"clean": "rm -rf dist",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "vitest run --root ../.. --project @financica/vies-client",
+		"test:watch": "vitest --root ../.. --project @financica/vies-client",
+		"test:coverage": "vitest --root ../.. --project @financica/vies-client run --coverage",
+		"ci": "bun run lint && bun run format:check && bun run build && bun run typecheck && bun run test",
+		"prepack": "bun run build"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
