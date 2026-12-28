@@ -125,6 +125,7 @@ export interface UkAccountsInput {
 
 export type UkFindingCode =
 	| "input_invalid"
+	| "out_of_scope"
 	| "taxonomy_year_unsupported"
 	| "concept_unknown"
 	| "concept_not_monetary"

@@ -39,6 +39,12 @@ export interface MemberLines {
 	dimension: string;
 	/** Allowed members, in display order. */
 	members: string[];
+	/**
+	 * Members that are the sum of other members of the list: the group total
+	 * counts a subtotal member instead of its components, and a subtotal
+	 * given with any of its components must equal their sum.
+	 */
+	subtotals?: Record<string, { members: string[]; source: string }>;
 	indent?: 0 | 1;
 }
 
@@ -123,12 +129,22 @@ const AFTER_ONE_YEAR: Tag[] = [
 ];
 
 /**
- * Capital and reserves, SI 2008/409 Sch 1 format 1 item K: called up share
- * capital, share premium, revaluation reserve, other reserves (capital
- * redemption, reserve for own shares, reserves under the articles, other),
- * profit and loss account. Only components that do not overlap: the sum is
- * checked against the total.
+ * Capital and reserves, SI 2008/409 Sch 1 format 1 item K: I called up share
+ * capital, II share premium, III revaluation reserve, IV other reserves (1
+ * capital redemption reserve, 2 reserve for own shares, 3 reserves provided
+ * for by the articles, 4 other reserves), V profit and loss account. Two
+ * members are sums of others, so the total counts each once:
+ * `OtherReservesSubtotal` is item IV, every reserve that is not I, II, III
+ * or V; `CapitalReserve` is the parent of `CapitalRedemptionReserve` and
+ * `OtherCapitalReserve` in the FRC `EquityClassesDimension` domain.
  */
+const OTHER_RESERVES = [
+	"CapitalRedemptionReserve",
+	"OtherCapitalReserve",
+	"CapitalReserve",
+	"MergerReserve",
+	"OtherMiscellaneousReserve",
+];
 const EQUITY_CLASSES: MemberLines = {
 	key: "equityClasses",
 	concept: "Equity",
@@ -137,14 +153,20 @@ const EQUITY_CLASSES: MemberLines = {
 		"ShareCapital",
 		"SharePremium",
 		"RevaluationReserve",
-		"CapitalRedemptionReserve",
-		"CapitalReserve",
-		"OtherCapitalReserve",
-		"MergerReserve",
-		"OtherMiscellaneousReserve",
+		...OTHER_RESERVES,
 		"OtherReservesSubtotal",
 		"RetainedEarningsAccumulatedLosses",
 	],
+	subtotals: {
+		CapitalReserve: {
+			members: ["CapitalRedemptionReserve", "OtherCapitalReserve"],
+			source: "FRC taxonomy, EquityClassesDimension domain (CapitalReserve)",
+		},
+		OtherReservesSubtotal: {
+			members: OTHER_RESERVES,
+			source: "SI 2008/409 Sch 1 balance sheet format 1, item K IV",
+		},
+	},
 	indent: 1,
 };
 
@@ -186,12 +208,39 @@ function liabilitiesAndEquity(framework: UkFramework): Row[] {
 			deduct: true,
 			ref: "H",
 		},
+		// The small company layout analyses provisions in a note; the micro
+		// formats have no notes for them, so the greater detail of item I
+		// (taxation, other provisions) goes on the face (Sch 1 para 3(1)).
+		...(framework === "FRS105"
+			? [
+					{
+						key: "provisionsTaxation",
+						label: "Taxation, including deferred taxation",
+						tags: [
+							{
+								concept:
+									"TaxationIncludingDeferredTaxationBalanceSheetSubtotal",
+							},
+						],
+						kind: "item",
+						deduct: true,
+						indent: 1,
+						ref: "I 2",
+					} satisfies Line,
+					{
+						key: "otherProvisions",
+						label: "Other provisions",
+						tags: [{ concept: "OtherProvisionsBalanceSheetSubtotal" }],
+						kind: "item",
+						deduct: true,
+						indent: 1,
+						ref: "I 3",
+					} satisfies Line,
+				]
+			: []),
 		{
 			key: "provisions",
-			label:
-				framework === "FRS105"
-					? "Provisions for liabilities"
-					: "Provisions for liabilities",
+			label: "Provisions for liabilities",
 			tags: [{ concept: "ProvisionsForLiabilitiesBalanceSheetSubtotal" }],
 			kind: "item",
 			deduct: true,
@@ -223,6 +272,80 @@ function liabilitiesAndEquity(framework: UkFramework): Row[] {
 	];
 }
 
+/**
+ * Fixed and current asset items of balance sheet format 1 (items B I to III
+ * and C I to IV). The micro-entity format has only the totals B and C, but
+ * "any item required to be shown ... may be shown in greater detail than
+ * required by the particular format used" (SI 2008/409 Sch 1 para 3(1)),
+ * which micro-entity filings use to show, say, tangible assets on the face.
+ */
+const ASSET_DETAIL = {
+	intangibleAssets: {
+		key: "intangibleAssets",
+		label: "Intangible assets",
+		tags: [{ concept: "IntangibleAssets" }],
+		kind: "item",
+		indent: 1,
+		ref: "B I",
+	},
+	tangibleAssets: {
+		key: "tangibleAssets",
+		label: "Tangible assets",
+		tags: [{ concept: "PropertyPlantEquipment" }],
+		kind: "item",
+		indent: 1,
+		ref: "B II",
+	},
+	investmentProperty: {
+		key: "investmentProperty",
+		label: "Investment property",
+		tags: [{ concept: "InvestmentProperty" }],
+		kind: "item",
+		indent: 1,
+		ref: "B II",
+	},
+	fixedAssetInvestments: {
+		key: "fixedAssetInvestments",
+		label: "Investments",
+		tags: [{ concept: "InvestmentsFixedAssets" }],
+		kind: "item",
+		indent: 1,
+		ref: "B III",
+	},
+	stocks: {
+		key: "stocks",
+		label: "Stocks",
+		tags: [{ concept: "TotalInventories" }],
+		kind: "item",
+		indent: 1,
+		ref: "C I",
+	},
+	debtors: {
+		key: "debtors",
+		label: "Debtors",
+		tags: [{ concept: "Debtors" }],
+		kind: "item",
+		indent: 1,
+		ref: "C II",
+	},
+	currentAssetInvestments: {
+		key: "currentAssetInvestments",
+		label: "Investments",
+		tags: [{ concept: "CurrentAssetInvestments" }],
+		kind: "item",
+		indent: 1,
+		ref: "C III",
+	},
+	cash: {
+		key: "cash",
+		label: "Cash at bank and in hand",
+		tags: [{ concept: "CashBankOnHand" }],
+		kind: "item",
+		indent: 1,
+		ref: "C IV",
+	},
+} satisfies Record<string, Line>;
+
 const MICRO_BALANCE_SHEET: StatementLayout = {
 	id: "balanceSheet",
 	title: "Balance sheet",
@@ -236,6 +359,10 @@ const MICRO_BALANCE_SHEET: StatementLayout = {
 			kind: "item",
 			ref: "A",
 		},
+		ASSET_DETAIL.intangibleAssets,
+		ASSET_DETAIL.tangibleAssets,
+		ASSET_DETAIL.investmentProperty,
+		ASSET_DETAIL.fixedAssetInvestments,
 		{
 			key: "fixedAssets",
 			label: "Fixed assets",
@@ -243,6 +370,10 @@ const MICRO_BALANCE_SHEET: StatementLayout = {
 			kind: "item",
 			ref: "B",
 		},
+		ASSET_DETAIL.stocks,
+		ASSET_DETAIL.debtors,
+		ASSET_DETAIL.currentAssetInvestments,
+		ASSET_DETAIL.cash,
 		{
 			key: "currentAssets",
 			label: "Current assets",
@@ -283,38 +414,10 @@ const SMALL_BALANCE_SHEET: StatementLayout = {
 			ref: "A",
 		},
 		{ heading: "Fixed assets" },
-		{
-			key: "intangibleAssets",
-			label: "Intangible assets",
-			tags: [{ concept: "IntangibleAssets" }],
-			kind: "item",
-			indent: 1,
-			ref: "B I",
-		},
-		{
-			key: "tangibleAssets",
-			label: "Tangible assets",
-			tags: [{ concept: "PropertyPlantEquipment" }],
-			kind: "item",
-			indent: 1,
-			ref: "B II",
-		},
-		{
-			key: "investmentProperty",
-			label: "Investment property",
-			tags: [{ concept: "InvestmentProperty" }],
-			kind: "item",
-			indent: 1,
-			ref: "B II",
-		},
-		{
-			key: "fixedAssetInvestments",
-			label: "Investments",
-			tags: [{ concept: "InvestmentsFixedAssets" }],
-			kind: "item",
-			indent: 1,
-			ref: "B III",
-		},
+		ASSET_DETAIL.intangibleAssets,
+		ASSET_DETAIL.tangibleAssets,
+		ASSET_DETAIL.investmentProperty,
+		ASSET_DETAIL.fixedAssetInvestments,
 		{
 			key: "fixedAssets",
 			label: "Total fixed assets",
@@ -323,38 +426,10 @@ const SMALL_BALANCE_SHEET: StatementLayout = {
 			ref: "B",
 		},
 		{ heading: "Current assets" },
-		{
-			key: "stocks",
-			label: "Stocks",
-			tags: [{ concept: "TotalInventories" }],
-			kind: "item",
-			indent: 1,
-			ref: "C I",
-		},
-		{
-			key: "debtors",
-			label: "Debtors",
-			tags: [{ concept: "Debtors" }],
-			kind: "item",
-			indent: 1,
-			ref: "C II",
-		},
-		{
-			key: "currentAssetInvestments",
-			label: "Investments",
-			tags: [{ concept: "CurrentAssetInvestments" }],
-			kind: "item",
-			indent: 1,
-			ref: "C III",
-		},
-		{
-			key: "cash",
-			label: "Cash at bank and in hand",
-			tags: [{ concept: "CashBankOnHand" }],
-			kind: "item",
-			indent: 1,
-			ref: "C IV",
-		},
+		ASSET_DETAIL.stocks,
+		ASSET_DETAIL.debtors,
+		ASSET_DETAIL.currentAssetInvestments,
+		ASSET_DETAIL.cash,
 		{
 			key: "currentAssets",
 			label: "Total current assets",
@@ -413,6 +488,12 @@ const BALANCE_SHEET_RULES: SumRule[] = [
 		plus: ["calledUpShareCapitalNotPaid", "fixedAssets", "netCurrentAssets"],
 		minus: [],
 		source: "SI 2008/409 Sch 1 balance sheet format 1, item G",
+	},
+	{
+		total: "provisions",
+		plus: ["provisionsTaxation", "otherProvisions"],
+		minus: [],
+		source: "SI 2008/409 Sch 1 balance sheet format 1, item I",
 	},
 	{
 		total: "netAssets",

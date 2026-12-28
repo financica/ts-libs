@@ -538,6 +538,7 @@ export function planAccounts(
 	for (const [layout, rules] of statementsToCheck) {
 		for (const period of periods) {
 			checkRules(layout, rules, period, lineValues, error);
+			checkMemberSubtotals(layout, period, lineValues, error);
 		}
 	}
 
@@ -548,8 +549,14 @@ export function planAccounts(
 	];
 	if (profitAndLoss) required.push([profitAndLoss, "profit", "ProfitLoss"]);
 	for (const [layout, key, concept] of required) {
+		const rules = layout === balanceSheet ? balanceSheetRules : profitAndLossRules;
 		for (const period of periods) {
-			if (!lineValues.has(`${layout.id}|${key}|${period}`)) {
+			// An item with no amount in either year is not shown (SI 2008/409
+			// Sch 1 para 5): a total its own items give as nil may be absent.
+			const nil = periods.every(
+				(year) => lineValue(layout, rules, key, year, lineValues) === 0,
+			);
+			if (!lineValues.has(`${layout.id}|${key}|${period}`) && !nil) {
 				error({
 					code:
 						key === "profit"
@@ -659,7 +666,11 @@ function checkEntity(
 	}
 	const legalForm = entity.legalForm ?? "PrivateLimitedCompanyLtd";
 	if (legalForm === "LimitedLiabilityPartnershipLLP") {
-		error({ code: "input_invalid", message: "LLP accounts are out of scope." });
+		error({
+			code: "out_of_scope",
+			message: "LLP accounts are out of scope.",
+			source: "Limited Liability Partnerships (Accounts and Audit) (Application of Companies Act 2006) Regulations 2008 (SI 2008/1911)",
+		});
 	} else if (
 		!taxonomy
 			.membersFor("LegalFormEntity", "LegalFormEntityDimension")
@@ -696,14 +707,7 @@ function lineValue(
 	const group = layout.rows.find(
 		(row): row is MemberLines => isMemberLines(row) && row.key === key,
 	);
-	if (group) {
-		let total: number | undefined;
-		for (const member of group.members) {
-			const entry = values.get(`${layout.id}|${key}|${member}|${period}`);
-			if (entry) total = (total ?? 0) + entry.fact.value;
-		}
-		return total;
-	}
+	if (group) return groupTotal(layout, group, period, values);
 	if (depth > 10) return undefined;
 	const rule = rules.find(
 		(candidate) =>
@@ -712,6 +716,39 @@ function lineValue(
 	);
 	if (!rule) return undefined;
 	return ruleSum(layout, rules, rule, period, values, depth + 1);
+}
+
+/** Members whose value another given member (a subtotal) already counts. */
+function coveredMembers(present: ReadonlySet<string>, group: MemberLines): Set<string> {
+	const covered = new Set<string>();
+	const cover = (member: string) => {
+		for (const component of group.subtotals?.[member]?.members ?? []) {
+			if (covered.has(component)) continue;
+			covered.add(component);
+			cover(component);
+		}
+	};
+	for (const member of present) cover(member);
+	return covered;
+}
+
+function groupTotal(
+	layout: StatementLayout,
+	group: MemberLines,
+	period: "current" | "prior",
+	values: Map<string, PlacedFact>,
+): number | undefined {
+	const given = new Map<string, number>();
+	for (const member of group.members) {
+		const entry = values.get(`${layout.id}|${group.key}|${member}|${period}`);
+		if (entry) given.set(member, entry.fact.value);
+	}
+	const covered = coveredMembers(new Set(given.keys()), group);
+	let total: number | undefined;
+	for (const [member, value] of given) {
+		if (!covered.has(member)) total = (total ?? 0) + value;
+	}
+	return total;
 }
 
 function ruleSum(
@@ -733,6 +770,54 @@ function ruleSum(
 		}
 	}
 	return sum;
+}
+
+/** A subtotal member given with any of its components equals their sum. */
+function checkMemberSubtotals(
+	layout: StatementLayout,
+	period: "current" | "prior",
+	values: Map<string, PlacedFact>,
+	error: (finding: Omit<UkAccountsFinding, "severity">) => void,
+) {
+	for (const group of layout.rows.filter(isMemberLines)) {
+		const valueOf = (member: string) =>
+			values.get(`${layout.id}|${group.key}|${member}|${period}`)?.fact.value;
+		const totalOf = (member: string): number | undefined => {
+			const given = valueOf(member);
+			if (given !== undefined) return given;
+			let sum: number | undefined;
+			for (const component of group.subtotals?.[member]?.members ?? []) {
+				const value = totalOf(component);
+				if (value !== undefined) sum = (sum ?? 0) + value;
+			}
+			return sum;
+		};
+		for (const [member, { members, source }] of Object.entries(
+			group.subtotals ?? {},
+		)) {
+			const total = valueOf(member);
+			if (total === undefined) continue;
+			// Components another given component already counts are skipped.
+			const present = members.filter(
+				(component) => totalOf(component) !== undefined,
+			);
+			const covered = coveredMembers(new Set(present), group);
+			let sum: number | undefined;
+			for (const component of present) {
+				if (covered.has(component)) continue;
+				sum = (sum ?? 0) + (totalOf(component) ?? 0);
+			}
+			if (sum === undefined || sum === total) continue;
+			error({
+				code: "subtotal_mismatch",
+				concept: group.concept,
+				period,
+				dimensions: { [group.dimension]: member },
+				message: `${group.concept} [${group.dimension}=${member}] is ${total} pence for the ${period} period, but its components ${present.join(", ")} give ${sum}.`,
+				source,
+			});
+		}
+	}
 }
 
 function checkRules(
