@@ -1,6 +1,6 @@
 /** Loans to participators (CTA 2010 s455, s458, s464ZA), against CTM61505 and CTM61630. */
 import { describe, expect, it } from "vitest";
-import { computeS455, s455Rate } from "../src/index.js";
+import { computeS455, s455FilingRate, s455Rate } from "../src/index.js";
 import type { LoansToParticipatorsInput, Period, Refusal } from "../src/index.js";
 import { computed, gbp, trading } from "./engine-helpers.js";
 
@@ -161,5 +161,63 @@ describe("CTM61630: the 30-day rule (s464ZA(1))", () => {
 	it("refuses when replacement arrangements are declared (s464ZA(3))", () => {
 		const { refusals } = run(period, { loans: [], replacementArrangements: true });
 		expect(refusals.map((r) => r.code)).toEqual(["loan-to-participator-rebooking"]);
+	});
+});
+
+describe("HMRC's service and the 35.75% rate (CT600A rules SA014.0, SA043.0, SA076.0)", () => {
+	// HMRC's online service and its CT business rules (RIM artefacts v1.994)
+	// accept only 33.75% until 6 April 2027; HMRC asks for returns to be filed
+	// at 33.75% and amended after that date ("Changes and issues affecting the
+	// Corporation Tax online service", gov.uk, loans to participators).
+	const period = { start: "2026-01-01", end: "2026-12-31" };
+	const loans = (returnDate?: string): LoansToParticipatorsInput => ({
+		loans: [
+			{ participator: "A", date: "2026-02-01", amount: gbp(10_000) },
+			{
+				participator: "B",
+				date: "2026-06-01",
+				amount: gbp(20_000),
+				repayments: [
+					{ date: "2027-03-01", amount: gbp(8_000), kind: "repaid" },
+				],
+			},
+		],
+		...(returnDate ? { returnDate } : {}),
+	});
+
+	it("files A20 and A45 on the totals at 33.75% before the update, with the law's figures for the amendment", () => {
+		const { result } = run(period, loans("2027-03-15"));
+		// A20 = 30,000 x 33.75%; A45 = 8,000 x 33.75%.
+		expect(result.taxChargeable).toBe(gbp(10_125));
+		expect(result.reliefEarlierDue).toBe(gbp(2_700));
+		expect(result.taxPayable).toBe(gbp(7_425));
+		// In law: 10,000 x 33.75% + 20,000 x 35.75% = 10,525; relief 8,000 x 35.75% = 2,860.
+		expect(result.legalRate).toEqual({
+			taxChargeable: gbp(10_525),
+			reliefEarlierDue: gbp(2_860),
+			reliefLaterDue: 0,
+			taxPayable: gbp(7_665),
+			amendAfter: "2027-04-06",
+		});
+	});
+
+	it("treats a return with no return date as made before the update", () => {
+		expect(run(period, loans()).result.taxChargeable).toBe(gbp(10_125));
+	});
+
+	it("files at the rate in law once HMRC's service is updated", () => {
+		const { result } = run(period, loans("2027-04-06"));
+		expect(result.taxChargeable).toBe(gbp(10_525));
+		expect(result.legalRate).toBeUndefined();
+	});
+
+	it("leaves loans before 6 April 2026 alone", () => {
+		const { result } = run(
+			{ start: "2025-04-01", end: "2026-03-31" },
+			{ loans: [{ participator: "A", date: "2025-05-01", amount: gbp(1_000) }] },
+		);
+		expect(result.taxChargeable).toBe(gbp(337.5));
+		expect(result.legalRate).toBeUndefined();
+		expect(s455FilingRate(3575, undefined)).toBe(3375);
 	});
 });

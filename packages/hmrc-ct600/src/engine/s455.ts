@@ -14,6 +14,15 @@
  *   (s464ZA(1)-(2); CTM61630). The arrangements rule (s464ZA(3)) turns on
  *   intention, so a declared arrangement is refused rather than judged.
  * - CT600A figures are rounded half a penny up (HMRC rules for A20, A45, A70).
+ * - HMRC's online service and its CT business rules (CT600 RIM artefacts
+ *   v1.994, Schematron rules SA014.0, SA043.0, SA076.0) do not know the
+ *   35.75% rate: they require A20, A45 and A70 at 33.75% for any period
+ *   starting on or after 6 April 2022. HMRC's published workaround is to
+ *   file at 33.75% and amend the return after the service is updated on
+ *   6 April 2027 ("Changes and issues affecting the Corporation Tax online
+ *   service", gov.uk, loans to participators section, 6 April 2026). Until
+ *   then the CT600A carries the tax at the rate HMRC's service accepts, and
+ *   `legalRate` holds the figures at the rate in law with `amendAfter`.
  */
 import { addDays, dayNumber, monthsAfter } from "./dates.js";
 import { floorPounds, mulDiv, pence } from "./money.js";
@@ -50,6 +59,27 @@ export const S455_RATES: readonly { from: string; rate: number; citation: string
 		citation: "CTA 2010 s455(2); ITA 2007 s8(2) as amended by FA 2026 s4; CTM61505",
 	},
 ];
+
+/**
+ * The day HMRC's Corporation Tax online service is updated to the 35.75% rate,
+ * and the highest rate its business rules accept until then ("Changes and
+ * issues affecting the Corporation Tax online service", gov.uk; CT600 RIM
+ * artefacts v1.994 rules SA014.0, SA043.0, SA076.0).
+ */
+export const S455_SERVICE_UPDATE = {
+	date: "2027-04-06",
+	rateBeforeUpdate: 3375,
+} as const;
+
+/**
+ * The rate the return is filed at: the rate in law, except that a return made
+ * before HMRC's service update (or with no return date) files 35.75% loans at
+ * 33.75%, as HMRC instructs.
+ */
+export function s455FilingRate(rate: number, returnDate: string | undefined): number {
+	if (returnDate !== undefined && returnDate >= S455_SERVICE_UPDATE.date) return rate;
+	return Math.min(rate, S455_SERVICE_UPDATE.rateBeforeUpdate);
+}
 
 export function s455Rate(date: string): number {
 	let rate = 0;
@@ -163,9 +193,16 @@ export function computeS455(
 			}
 		}
 	}
-	const taxAt = (groups: Map<number, Pence>): Pence => {
+	const taxAt = (groups: Map<number, Pence>, filed: boolean): Pence => {
+		// HMRC computes each box on the total at one rate (rules SA014.0,
+		// SA043.0, SA076.0), so amounts at the same filing rate are added first.
+		const byFilingRate = new Map<number, Pence>();
+		for (const [rate, amount] of groups) {
+			const r = filed ? s455FilingRate(rate, returnDate) : rate;
+			byFilingRate.set(r, (byFilingRate.get(r) ?? 0) + amount);
+		}
 		let total = 0;
-		for (const [rate, amount] of groups)
+		for (const [rate, amount] of byFilingRate)
 			total += mulDiv(amount, rate, 10_000, "half-up");
 		return total;
 	};
@@ -177,10 +214,20 @@ export function computeS455(
 			m.set(e.rate, (m.get(e.rate) ?? 0) + e.repaid + e.released);
 		return m;
 	};
-	const taxChargeable = taxAt(chargeByRate);
-	const reliefEarlierDue = taxAt(byRate(earlier));
-	const reliefLaterDue = taxAt(byRate(later));
-	const taxPayable = Math.max(taxChargeable - (reliefEarlierDue + reliefLaterDue), 0);
+	const figures = (filed: boolean) => {
+		const taxChargeable = taxAt(chargeByRate, filed);
+		const reliefEarlierDue = taxAt(byRate(earlier), filed);
+		const reliefLaterDue = taxAt(byRate(later), filed);
+		const taxPayable = Math.max(
+			taxChargeable - (reliefEarlierDue + reliefLaterDue),
+			0,
+		);
+		return { taxChargeable, reliefEarlierDue, reliefLaterDue, taxPayable };
+	};
+	const { taxChargeable, reliefEarlierDue, reliefLaterDue, taxPayable } =
+		figures(true);
+	const legal = figures(false);
+	const differs = legal.taxChargeable !== taxChargeable;
 	const citations = ["CTA 2010 s455", "CTA 2010 s458", "CTM61505", "CTM61610"];
 	trace.push(
 		{ id: "s455.taxChargeable", amount: taxChargeable, citations },
@@ -201,6 +248,16 @@ export function computeS455(
 			from: ["s455.taxChargeable", "s455.reliefEarlier", "s455.reliefLater"],
 		},
 	);
+	if (differs) {
+		trace.push({
+			id: "s455.taxPayableAtLegalRate",
+			amount: legal.taxPayable,
+			citations: [
+				"CTA 2010 s455(2); ITA 2007 s8(2) as amended by FA 2026 s4; CTM61505",
+				"Changes and issues affecting the Corporation Tax online service (gov.uk): amend after 6 April 2027",
+			],
+		});
+	}
 	const strip = ({
 		rate: _rate,
 		...rest
@@ -215,6 +272,9 @@ export function computeS455(
 		reliefLater: later.map(strip),
 		reliefLaterDue,
 		taxPayable,
+		...(differs
+			? { legalRate: { ...legal, amendAfter: S455_SERVICE_UPDATE.date } }
+			: {}),
 	};
 }
 

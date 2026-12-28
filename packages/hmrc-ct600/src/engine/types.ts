@@ -510,6 +510,22 @@ export interface S455Result {
 	reliefLaterDue: Pence;
 	/** A80 and box 480. */
 	taxPayable: Pence;
+	/**
+	 * Present when the return is filed at a lower rate than the law charges:
+	 * loans made from 6 April 2026 are taxed at 35.75% (FA 2026 s4) but HMRC's
+	 * service accepts only 33.75% until 6 April 2027, and HMRC asks for the
+	 * return to be filed at 33.75% and amended after that date. These are the
+	 * CT600A figures at the rate in law, for the amendment (and for paying
+	 * the tax actually due).
+	 */
+	legalRate?: {
+		taxChargeable: Pence;
+		reliefEarlierDue: Pence;
+		reliefLaterDue: Pence;
+		taxPayable: Pence;
+		/** The return is amended to these figures after this date. */
+		amendAfter: IsoDate;
+	};
 }
 
 export type InstalmentStatus =
