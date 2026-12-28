@@ -219,12 +219,15 @@ export function computePeriodOfAccount(
 				special: c.specialRatePool.carriedForward,
 				srFya: c.specialRateFyaBalanceCarriedForward,
 				pools: {
+					// A pool lives until its disposal or cut-off, at nil too
+					// (CAA 2001 s65(1), s86(2)).
 					singleAssetPools: c.singleAssetPools
-						.filter((s) => s.carriedForward > 0)
+						.filter((s) => s.status === "open")
 						.map((s) => ({
 							id: s.id,
 							kind: "short-life-asset" as const,
 							writtenDownValue: s.carriedForward,
+							cutOff: s.cutOff,
 						})),
 				},
 			};

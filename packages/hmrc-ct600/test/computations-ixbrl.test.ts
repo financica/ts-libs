@@ -278,6 +278,74 @@ describe("computations document from the engine", () => {
 	});
 });
 
+describe("computations document with short-life assets", () => {
+	const input: CtInput = {
+		period: { start: "2025-04-01", end: "2026-03-31" },
+		accountingProfitBeforeTax: gbp(60_000),
+		associatedCompanies: 0,
+		capitalAllowances: {
+			annualInvestmentAllowanceAllocated: gbp(1_000),
+			singleAssetPools: [
+				{
+					id: "laptops",
+					kind: "short-life-asset",
+					writtenDownValue: gbp(1_500),
+					cutOff: "2032-03-31",
+				},
+			],
+			additions: [
+				{
+					id: "glasses",
+					kind: "plant-and-machinery",
+					date: "2025-09-01",
+					cost: gbp(1_200),
+					newAndUnused: false,
+					shortLifeAsset: true,
+				},
+			],
+			disposals: [
+				{
+					id: "laptops-sold",
+					date: "2026-01-15",
+					proceeds: gbp(200),
+					originalCost: gbp(3_000),
+					pool: "single-asset",
+					singleAssetPoolId: "laptops",
+				},
+			],
+		},
+	};
+	const computation = computed(input);
+	const doc = buildComputationsDocument(input, computation, COMPANY);
+
+	it("tags the AIA, the pooled rest, the WDA and the balancing allowance of the short-life asset pools", () => {
+		// AIA GBP 1,000 of GBP 1,200; GBP 200 pooled at 18%: WDA GBP 36.
+		// Laptops: GBP 1,500 less GBP 200 proceeds, balancing allowance GBP 1,300.
+		expect(
+			one(
+				doc,
+				"ShortLifeAssetsExpenditureQualifyingForAnnualInvestmentAllowance",
+			),
+		).toBe(gbp(1_200));
+		expect(one(doc, "ShortLifeAssetsAnnualInvestmentAllowance")).toBe(gbp(1_000));
+		expect(
+			one(doc, "ShortLifeAssetsExpenditureQualifyingForWritingDownAllowance"),
+		).toBe(gbp(200));
+		expect(one(doc, "ShortLifeAssetsWritingDownAllowances")).toBe(gbp(36));
+		expect(one(doc, "ShortLifeAssetsBalancingAllowances")).toBe(gbp(1_300));
+		expect(one(doc, "ShortLifeAssetsTotalAllowances")).toBe(gbp(2_336));
+		expect(one(doc, "ShortLifeAssetsWrittenDownValue", "closing")).toBe(gbp(164));
+		expect(one(doc, "TotalCapitalAllowances")).toBe(gbp(2_336));
+		expect(computation.boxes.b725).toBe(gbp(2_336));
+		expect(
+			validateComputationsDocument(doc, {
+				utr: COMPANY.utr,
+				periodEnd: input.period.end,
+			}),
+		).toEqual([]);
+	});
+});
+
 describe("computations document for a loss-making period", () => {
 	const input: CtInput = {
 		period: { start: "2025-01-01", end: "2025-12-31" },

@@ -3,12 +3,26 @@
  * Part 2), for a company's trade.
  *
  * The engine claims the maximum. It gives the annual investment allowance to
- * the expenditure that would otherwise get the least relief this period
- * (special rate expenditure without a first-year allowance, then main rate
- * expenditure without full expensing, then special rate expenditure that
- * would get the 50% allowance), and never to expenditure that full expensing
- * relieves in full anyway (CAA 2001 s51A, allocation is the company's choice:
- * CA23084).
+ * the expenditure that would otherwise get the least relief (special rate
+ * expenditure without a first-year allowance, then main rate expenditure
+ * without full expensing, then short-life assets, then special rate
+ * expenditure that would get the 50% allowance), and never to expenditure
+ * that full expensing relieves in full anyway (CAA 2001 s51A, allocation is
+ * the company's choice: CA23084, CA22360). A short-life asset gets the same
+ * relief this period as main pool plant, and more later (a balancing
+ * allowance when it goes), so main pool plant takes the AIA first.
+ *
+ * Short-life assets (CAA 2001 s83-s86; CA23610-CA23660) get the AIA and full
+ * expensing like any other main rate plant: neither s38B nor s46 excludes
+ * them, and s84 only rules out the election for cars, special rate
+ * expenditure, plant for leasing and the like. What the AIA leaves is
+ * allocated to the asset's own pool in the same period (s58(4A), s86(1)),
+ * so a pool fully covered by the AIA starts at nil and still gives a
+ * balancing charge on disposal. Expenditure relieved by full expensing is
+ * not pooled (s58(5)); its disposal is a s59A balancing charge of the whole
+ * disposal value, the `full-expensing` disposal, so the election then
+ * changes nothing. A pool still open after its cut-off moves to the main pool
+ * (s86(2)).
  */
 import { aiaLimit } from "./aia.js";
 import { addDays, daysInclusive, endOfMonthsFrom } from "./dates.js";
@@ -17,10 +31,12 @@ import type {
 	AssetAddition,
 	CapitalAllowancesInput,
 	CapitalAllowancesResult,
+	IsoDate,
 	Pence,
 	Period,
 	PoolResult,
 	Refusal,
+	ShortLifeAssetPoolResult,
 	TraceEntry,
 } from "./types.js";
 
@@ -44,6 +60,37 @@ export const MAIN_RATE_FYA_FROM = "2026-01-01";
 export const ZERO_EMISSION_CAR_FYA_UNTIL = "2027-03-31";
 /** A car above this many grams of CO2 per km goes to the special rate pool (CAA 2001 s104AA(4) as amended by FA 2021 s37). */
 export const CAR_MAIN_POOL_MAX_CO2 = 50;
+/**
+ * Expenditure on a short-life asset incurred before this date has a
+ * four-year cut-off, after it eight years (CAA 2001 s86(3), (3A) as
+ * substituted by FA 2011 s12, for corporation tax; CA23640).
+ */
+export const SHORT_LIFE_ASSET_DESIGNATED_DAY = "2011-04-01";
+
+/**
+ * The relevant cut-off of a short-life asset (CAA 2001 s86(3)): the eighth
+ * anniversary of the end of the chargeable period in which the expenditure
+ * was first incurred, or the fourth when any of it was incurred before
+ * 1 April 2011. CA23640 example: a computer bought in the period ended
+ * 31 July 2012 has its cut-off on 31 July 2020. The anniversary of 29
+ * February in a year that has none is taken as 28 February.
+ */
+export function shortLifeAssetCutOff(
+	relevantPeriodEnd: IsoDate,
+	firstExpenditureDate: IsoDate,
+): IsoDate {
+	const years = firstExpenditureDate < SHORT_LIFE_ASSET_DESIGNATED_DAY ? 4 : 8;
+	const [y, m, d] = relevantPeriodEnd.split("-").map(Number) as [
+		number,
+		number,
+		number,
+	];
+	const ty = y + years;
+	const leap = (ty % 4 === 0 && ty % 100 !== 0) || ty % 400 === 0;
+	const day = m === 2 && d === 29 && !leap ? 28 : d;
+	return `${ty}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 /** Small pool threshold (CAA 2001 s56A(2)), pounds. */
 export const SMALL_POOL_LIMIT = 1000_00;
 
@@ -93,6 +140,14 @@ const CITE = {
 	fyaDisposal: ["CAA 2001 s59A", "CAA 2001 s59B", "CA23174AD", "CA23174AE"],
 	disposalValue: ["CAA 2001 s61", "CAA 2001 s62"],
 	singleAsset: ["CAA 2001 s54(3)", "CAA 2001 s86", "CA23260"],
+	shortLifeAsset: [
+		"CAA 2001 s58(4A)",
+		"CAA 2001 s83",
+		"CAA 2001 s86(1)",
+		"CA23610",
+		"CA23640",
+	],
+	shortLifeAssetCutOff: ["CAA 2001 s86(2)", "CAA 2001 s86(5)", "CA23640", "CA23270"],
 	cars: ["CAA 2001 s38B", "CAA 2001 s46(2)", "CAA 2001 s104AA"],
 } as const;
 
@@ -120,10 +175,21 @@ type Treatment =
 			alternativeRank: number;
 	  }
 	| { pool: "zero-emission-car" }
-	| { pool: "single-asset" };
+	| { pool: "single-asset"; aiaEligible: true; alternativeRank: number };
 
 function classify(a: AssetAddition, refusals: Refusal[]): Treatment | undefined {
 	const fyaDate = a.date >= FULL_EXPENSING_FROM;
+	if (a.shortLifeAsset && a.kind !== "plant-and-machinery") {
+		// Cars (other than hire cars for disabled persons, not modelled) and
+		// special rate expenditure cannot be short-life assets (s84 items 3, 4;
+		// CA23620, CA22360): the election is invalid.
+		refusals.push({
+			code: "short-life-asset-ruled-out",
+			citation: "CAA 2001 s84; CA23620",
+			detail: { asset: a.id, kind: a.kind },
+		});
+		return undefined;
+	}
 	if (a.forLeasing) {
 		// Plant for leasing is excluded from full expensing and the 50%
 		// allowance (s46(2) general exclusion 6, subject to the background
@@ -168,11 +234,14 @@ function classify(a: AssetAddition, refusals: Refusal[]): Treatment | undefined 
 			alternativeRank: 1,
 		};
 	}
-	if (a.shortLifeAsset) return { pool: "single-asset" };
 	if (a.kind === "plant-and-machinery") {
 		// Full expensing (100%) over the 40% allowance whenever both are
-		// available (MAIN_RATE_FYA_FROM): the most relief in the period.
+		// available (MAIN_RATE_FYA_FROM): the most relief in the period. A
+		// short-life asset is not excluded from full expensing (s45S, s46), and
+		// expenditure it relieves is not pooled (s58(5)).
 		const fe = fyaDate && a.newAndUnused;
+		if (a.shortLifeAsset && !fe)
+			return { pool: "single-asset", aiaEligible: true, alternativeRank: 3 };
 		return {
 			pool: "main",
 			fya: fe ? "full-expensing" : "none",
@@ -186,7 +255,7 @@ function classify(a: AssetAddition, refusals: Refusal[]): Treatment | undefined 
 		pool: "special-rate",
 		fya: fya ? "special-rate-fya" : "none",
 		aiaEligible: true,
-		alternativeRank: fya ? 3 : 1,
+		alternativeRank: fya ? 4 : 1,
 	};
 }
 
@@ -290,11 +359,33 @@ export function computeCapitalAllowances(
 		"specialRateFyaBalanceBroughtForward",
 	);
 	let zeroEmissionCarFya = 0;
-	const singlePools = new Map<string, PoolResult>();
+	type SinglePool = PoolResult & { cutOff: IsoDate; final: boolean };
+	const singlePools = new Map<string, SinglePool>();
+	const transfers: { id: string; cutOff: IsoDate; amount: Pence }[] = [];
+	const transferred = new Set<string>();
 	for (const sp of input?.singleAssetPools ?? []) {
-		const pool = emptyPool();
-		pool.broughtForward = pence(sp.writtenDownValue, `single asset pool ${sp.id}`);
-		singlePools.set(sp.id, pool);
+		const wdv = pence(sp.writtenDownValue, `single asset pool ${sp.id}`);
+		// s86(2), (4): a pool whose final chargeable period has not ended on or
+		// before the cut-off ends at it; its balance goes to the main pool for
+		// the first chargeable period ending after the cut-off (s86(5): the
+		// special rate pool only for a car, which the engine never pools here).
+		if (period.end > sp.cutOff) {
+			mainPool.additions += wdv;
+			transfers.push({ id: sp.id, cutOff: sp.cutOff, amount: wdv });
+			transferred.add(sp.id);
+			trace.push({
+				id: `capitalAllowances.shortLifeAsset.${sp.id}.cutOff`,
+				amount: wdv,
+				citations: CITE.shortLifeAssetCutOff,
+			});
+			continue;
+		}
+		singlePools.set(sp.id, {
+			...emptyPool(),
+			broughtForward: wdv,
+			cutOff: sp.cutOff,
+			final: false,
+		});
 	}
 
 	for (const { a, t } of classified) {
@@ -314,15 +405,25 @@ export function computeCapitalAllowances(
 			continue;
 		}
 		if (t.pool === "single-asset") {
-			const pool = emptyPool();
-			pool.additions = a.cost;
-			singlePools.set(a.id, pool);
+			// What the AIA leaves goes to the asset's own pool this period, nil
+			// when the AIA covers it all (s58(4A), s86(1)).
+			singlePools.set(a.id, {
+				...emptyPool(),
+				additions: rest,
+				cutOff: shortLifeAssetCutOff(period.end, a.date),
+				final: false,
+			});
+			trace.push({
+				id: `capitalAllowances.shortLifeAsset.${a.id}.pooled`,
+				amount: rest,
+				citations: CITE.shortLifeAsset,
+			});
 			allocations.push({
 				id: a.id,
-				aia: 0,
+				aia: aiaTaken,
 				firstYearAllowance: 0,
 				toPool: "single-asset",
-				pooled: a.cost,
+				pooled: rest,
 			});
 			continue;
 		}
@@ -427,6 +528,12 @@ export function computeCapitalAllowances(
 				break;
 			}
 			case "single-asset": {
+				if (d.singleAssetPoolId && transferred.has(d.singleAssetPoolId)) {
+					// The asset stopped being a short-life asset at the cut-off
+					// (s86(2)(c)): its disposal value goes to the main pool.
+					mainPool.disposals += value;
+					break;
+				}
 				const pool = d.singleAssetPoolId
 					? singlePools.get(d.singleAssetPoolId)
 					: undefined;
@@ -440,7 +547,7 @@ export function computeCapitalAllowances(
 				}
 				pool.disposals += value;
 				// A disposal closes the single asset pool: final chargeable period (s65(1)).
-				(pool as PoolResult & { closed?: boolean }).closed = true;
+				pool.final = true;
 				break;
 			}
 		}
@@ -504,10 +611,10 @@ export function computeCapitalAllowances(
 		"special",
 	);
 
-	const singleResults: (PoolResult & { id: string })[] = [];
+	const singleResults: ShortLifeAssetPoolResult[] = [];
 	for (const [id, pool] of singlePools) {
 		const balance = pool.broughtForward + pool.additions - pool.disposals;
-		if ((pool as PoolResult & { closed?: boolean }).closed) {
+		if (pool.final) {
 			// Final chargeable period: balancing allowance or charge (s55(2), (3)).
 			if (balance >= 0) pool.allowance = balance;
 			else pool.balancingCharge = -balance;
@@ -526,7 +633,13 @@ export function computeCapitalAllowances(
 			amount: pool.allowance - pool.balancingCharge,
 			citations: CITE.singleAsset,
 		});
-		singleResults.push({ id, ...pool });
+		const { cutOff, final, ...figures } = pool;
+		singleResults.push({
+			id,
+			...figures,
+			cutOff,
+			status: final ? "final" : "open",
+		});
 	}
 
 	trace.push({ id: "capitalAllowances.aia", amount: aia, citations: CITE.aia });
@@ -580,6 +693,7 @@ export function computeCapitalAllowances(
 		mainPool,
 		specialRatePool: specialPool,
 		singleAssetPools: singleResults,
+		shortLifeAssetTransfers: transfers,
 		firstYearAllowanceBalancingCharges: fyaCharges,
 		specialRateFyaBalanceCarriedForward: fyaBalanceCarried,
 		mainRateBasisPoints: mainRate,

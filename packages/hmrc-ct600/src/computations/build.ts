@@ -284,20 +284,21 @@ export function buildComputationsDocument(
 	// A single asset pool ends with a balancing allowance in the period of
 	// its disposal (CAA 2001 s65(1), s86(1)); otherwise the allowance is a WDA.
 	const slaBalancingAllowance = sum(
-		sla
-			.filter((pool) => pool.disposals > 0 && pool.carriedForward === 0)
-			.map((pool) => pool.allowance),
+		sla.filter((pool) => pool.status === "final").map((pool) => pool.allowance),
 	);
 	const slaWda = sum(sla.map((pool) => pool.allowance)) - slaBalancingAllowance;
 	const slaBalancingCharges = sum(sla.map((pool) => pool.balancingCharge));
-	const slaTotal = slaWda + slaBalancingAllowance;
+	// The AIA on short-life assets counts in their total, as the main pool's
+	// AIA counts in MainPoolTotalAllowances (CAA 2001 s58(4A)).
+	const slaAia = aiaIn("single");
+	const slaTotal = slaAia + slaWda + slaBalancingAllowance;
 
 	const mainAia = aiaIn("main");
 	const specialAia = aiaIn("special");
 	const mainTotal =
 		mainAia + ca.fullExpensing + ca.zeroEmissionCarFya + ca.mainPool.allowance;
 	const specialTotal = specialAia + ca.specialRateFya + ca.specialRatePool.allowance;
-	const plantTotal = mainTotal + specialTotal + slaTotal + aiaIn("single");
+	const plantTotal = mainTotal + specialTotal + slaTotal;
 	if (plantTotal !== ca.totalAllowances) {
 		throw new HmrcCt600Error(
 			`capital allowances do not reconcile: pools give ${plantTotal}, the computation has ${ca.totalAllowances}`,
@@ -661,6 +662,14 @@ export function buildComputationsDocument(
 					],
 				},
 			];
+			const transferredIn = sum(
+				ca.shortLifeAssetTransfers.map((item) => item.amount),
+			);
+			if (ca.shortLifeAssetTransfers.length > 0)
+				rows.push({
+					label: "of which short-life asset pools transferred at the cut-off (CAA 2001 s86(2))",
+					cells: [amount(transferredIn)],
+				});
 			if (mainAiaExpenditure !== 0 || mainAia !== 0) {
 				rows.push(
 					{
@@ -967,6 +976,31 @@ export function buildComputationsDocument(
 							),
 						],
 					},
+					...(slaAia !== 0
+						? [
+								{
+									label: "Additions qualifying for Annual Investment Allowance (AIA)",
+									cells: [
+										money(
+											"ShortLifeAssetsExpenditureQualifyingForAnnualInvestmentAllowance",
+											TRADE,
+											aiaExpenditureIn("single"),
+										),
+									],
+								},
+								{
+									label: "AIA claimed",
+									cells: [
+										money(
+											"ShortLifeAssetsAnnualInvestmentAllowance",
+											TRADE,
+											slaAia,
+											true,
+										),
+									],
+								},
+							]
+						: []),
 					{
 						label: "Total disposal receipts",
 						cells: [

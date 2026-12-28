@@ -417,10 +417,16 @@ function buildBoxes(
 	if (t.payment.instalments === "very-large") b.b631 = true;
 
 	// Capital allowances (boxes 688 to 775). AIA is reported in box 690 and also
-	// inside the pool box of the expenditure it relieved (CT600 Guide boxes 695, 705).
-	const aiaBy = { main: 0, special: 0 };
+	// inside the pool box of the expenditure it relieved (CT600 Guide boxes 695,
+	// 705: "total allowances, including any Annual Investment Allowance
+	// claimed, in respect of the ... pool"). A short-life asset is in neither
+	// pool: its AIA goes with its pool's allowances to box 725, "other
+	// allowances" (the ct-comp total ShortLifeAssetsTotalAllowances includes
+	// the AIA likewise).
+	const aiaBy = { main: 0, special: 0, single: 0 };
 	for (const a of ca.allocations) {
 		if (a.toPool === "special-rate") aiaBy.special += a.aia;
+		else if (a.toPool === "single-asset") aiaBy.single += a.aia;
 		else aiaBy.main += a.aia;
 	}
 	set("b688", box(ca.fullExpensing));
@@ -435,7 +441,8 @@ function buildBoxes(
 	// Box 726 (zero-emission cars) is closed to periods starting on or after
 	// 1 April 2026 by HMRC's validation although the FYA runs to 31 March 2027
 	// (FA 2026 s30): the allowance then goes to box 725 "other allowances".
-	const otherAllowances = ca.singleAssetPools.reduce((s, p) => s + p.allowance, 0);
+	const otherAllowances =
+		ca.singleAssetPools.reduce((s, p) => s + p.allowance, 0) + aiaBy.single;
 	const otherCharges = ca.singleAssetPools.reduce((s, p) => s + p.balancingCharge, 0);
 	if (input.period.start >= "2026-04-01") {
 		set("b725", box(otherAllowances + ca.zeroEmissionCarFya));

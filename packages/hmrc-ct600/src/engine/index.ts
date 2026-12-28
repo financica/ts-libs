@@ -3,6 +3,8 @@ export { aiaLimit, AIA_BANDS } from "./aia.js";
 export {
 	MAIN_RATE_FYA_FROM,
 	mainRateBasisPoints,
+	SHORT_LIFE_ASSET_DESIGNATED_DAY,
+	shortLifeAssetCutOff,
 	yearFraction,
 } from "./capital-allowances.js";
 export {

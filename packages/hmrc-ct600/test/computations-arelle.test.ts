@@ -81,6 +81,41 @@ const CASES: Record<string, CtInput> = {
 			],
 		},
 	},
+	"short-life assets: AIA, a nil pool and a balancing allowance": {
+		period: { start: "2025-04-01", end: "2026-03-31" },
+		accountingProfitBeforeTax: gbp(60_000),
+		capitalAllowances: {
+			singleAssetPools: [
+				{
+					id: "laptops",
+					kind: "short-life-asset",
+					writtenDownValue: gbp(1_500),
+					cutOff: "2032-03-31",
+				},
+			],
+			additions: [
+				{
+					id: "glasses",
+					kind: "plant-and-machinery",
+					date: "2025-09-01",
+					cost: gbp(1_200),
+					newAndUnused: false,
+					shortLifeAsset: true,
+				},
+			],
+			disposals: [
+				{
+					id: "laptops-sold",
+					date: "2026-01-15",
+					proceeds: gbp(200),
+					originalCost: gbp(3_000),
+					pool: "single-asset",
+					singleAssetPoolId: "laptops",
+				},
+			],
+		},
+		associatedCompanies: 0,
+	},
 	"loss straddling two financial years": {
 		period: { start: "2025-01-01", end: "2025-12-31" },
 		accountingProfitBeforeTax: gbp(-15_000),

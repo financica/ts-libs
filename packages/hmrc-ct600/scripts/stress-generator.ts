@@ -27,6 +27,7 @@ import type {
 	LoanRepayment,
 	LoansToParticipatorsInput,
 	ParticipatorLoan,
+	SingleAssetPoolBroughtForward,
 } from "../src/engine/types.js";
 
 /**
@@ -196,9 +197,13 @@ function genCapitalAllowances(
 			tags.push(
 				`car:${a.co2GramsPerKm === 0 ? "zero" : a.co2GramsPerKm <= 50 ? "main" : "special"}`,
 			);
-		} else if (kind === "plant-and-machinery" && r.chance(0.12)) {
+		} else if (kind === "plant-and-machinery" && r.chance(0.25)) {
+			// New ones get full expensing from 1 April 2023, second-hand ones
+			// the AIA and then their own pool (CAA 2001 s58(4A), s86).
 			a.shortLifeAsset = true;
-			tags.push("short-life");
+			tags.push(
+				`short-life:${a.newAndUnused && a.date >= "2023-04-01" ? "full-expensing" : "pooled"}`,
+			);
 		}
 		tags.push(`add:${kind}`);
 		additions.push(a);
@@ -216,15 +221,34 @@ function genCapitalAllowances(
 		ca.specialRateFyaBalanceBroughtForward = penceAmount(r, 30_000);
 		tags.push("srfya-balance-bf");
 	}
-	if (r.chance(0.12)) {
-		ca.singleAssetPools = [
-			{
-				id: "sla-bf",
+	if (r.chance(0.2)) {
+		// Short-life asset pools brought forward: some at nil (the AIA took
+		// the cost), some reaching the cut-off (CAA 2001 s86(2), (4)): before
+		// the period ends (moved to the main pool), on its last day (still a
+		// pool), or later.
+		const pools: SingleAssetPoolBroughtForward[] = [];
+		ca.singleAssetPools = pools;
+		const poolCount = r.int(1, 2);
+		for (let i = 0; i < poolCount; i++) {
+			const cut = r.pick(["later", "later", "before", "on-end"] as const);
+			const cutOff =
+				cut === "on-end"
+					? period.end
+					: cut === "before"
+						? addDays(
+								period.start,
+								r.int(-1, daysInclusive(period.start, period.end) - 2),
+							)
+						: addDays(period.end, r.int(1, 2_900));
+			const nil = r.chance(0.25);
+			pools.push({
+				id: `sla-bf${i}`,
 				kind: "short-life-asset",
-				writtenDownValue: penceAmount(r, 8_000),
-			},
-		];
-		tags.push("single-asset-bf");
+				writtenDownValue: nil ? 0 : penceAmount(r, 8_000),
+				cutOff,
+			});
+			tags.push(`sla-bf:${nil ? "nil" : "wdv"}:cut-${cut}`);
+		}
 	}
 	if (r.chance(0.1)) {
 		ca.annualInvestmentAllowanceAllocated = pounds(r.int(0, 200_000));
@@ -240,7 +264,17 @@ function genCapitalAllowances(
 			"special-rate-fya",
 			"single-asset",
 		] as const);
-		if (pool === "single-asset" && !ca.singleAssetPools) continue;
+		// A short-life asset pool brought forward, or one made this period.
+		const slaIds = [
+			...(ca.singleAssetPools ?? []).map((p) => p.id),
+			...additions
+				.filter(
+					(a) =>
+						a.shortLifeAsset && !(a.newAndUnused && a.date >= "2023-04-01"),
+				)
+				.map((a) => a.id),
+		];
+		if (pool === "single-asset" && slaIds.length === 0) continue;
 		const originalCost = penceAmount(r, 50_000) + 100;
 		const proceeds = r.chance(0.15)
 			? originalCost + penceAmount(r, 5_000)
@@ -252,7 +286,21 @@ function genCapitalAllowances(
 			originalCost,
 			pool,
 		};
-		if (pool === "single-asset") d.singleAssetPoolId = "sla-bf";
+		if (pool === "single-asset") {
+			const id = r.pick(slaIds);
+			const made = additions.find((a) => a.id === id);
+			// A disposal of this period's asset comes after it was bought.
+			if (made) {
+				if (d.date < made.date) d.date = made.date;
+				d.originalCost = made.cost;
+				if (d.proceeds > made.cost && !r.chance(0.15))
+					d.proceeds = Math.floor(made.cost / 3);
+			}
+			d.singleAssetPoolId = id;
+			tags.push(
+				`disposal:single-asset:${made ? "same-period" : "brought-forward"}`,
+			);
+		}
 		if ((pool === "full-expensing" || pool === "special-rate-fya") && r.chance(0.3))
 			d.firstYearAllowanceClaimedOn = Math.floor(originalCost / 2);
 		tags.push(`disposal:${pool}`);

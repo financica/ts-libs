@@ -118,7 +118,13 @@ export interface AssetAddition {
 	 * refuses such additions rather than decide either test.
 	 */
 	forLeasing?: boolean | null | undefined;
-	/** Elect short-life asset treatment (CAA 2001 s83): a single asset pool. */
+	/**
+	 * Short-life asset election (CAA 2001 s83, s85): the expenditure goes to
+	 * its own single asset pool (s86(1)) after the AIA and first-year
+	 * allowances it qualifies for, as for any other plant (s58(4A), s58(5)).
+	 * Only main rate plant and machinery can be elected: cars, special rate
+	 * expenditure and plant for leasing are ruled out (s84), and refused.
+	 */
 	shortLifeAsset?: boolean | null | undefined;
 }
 
@@ -155,8 +161,15 @@ export interface SingleAssetPoolBroughtForward {
 	id: string;
 	/** Short-life asset (CAA 2001 s86). */
 	kind: "short-life-asset";
-	/** Tax written-down value brought forward. */
+	/** Tax written-down value brought forward (may be nil: the pool lives until disposal or the cut-off). */
 	writtenDownValue: Pence;
+	/**
+	 * The relevant cut-off (CAA 2001 s86(3)): the eighth anniversary of the
+	 * end of the chargeable period in which the expenditure was incurred
+	 * (fourth for expenditure before 1 April 2011). `shortLifeAssetCutOff`
+	 * computes it; the engine reports it on each pool it carries forward.
+	 */
+	cutOff: IsoDate;
 }
 
 export interface CapitalAllowancesInput {
@@ -368,7 +381,8 @@ export type RefusalCode =
 	| "aia-allocation-exceeds-limit"
 	| "quarterly-instalments"
 	| "invalid-period"
-	| "disposal-pool-unknown";
+	| "disposal-pool-unknown"
+	| "short-life-asset-ruled-out";
 
 export interface Refusal {
 	code: RefusalCode;
@@ -431,6 +445,17 @@ export interface PoolResult {
 	carriedForward: Pence;
 }
 
+export interface ShortLifeAssetPoolResult extends PoolResult {
+	id: string;
+	cutOff: IsoDate;
+	/**
+	 * `final`: a disposal event this period, the final chargeable period with
+	 * a balancing allowance or charge (CAA 2001 s65(1), s55(2), (3));
+	 * `open`: carried forward.
+	 */
+	status: "open" | "final";
+}
+
 export interface CapitalAllowancesResult {
 	/** Annual investment allowance limit for the period (CAA 2001 s51A). */
 	aiaLimit: Pence;
@@ -440,7 +465,19 @@ export interface CapitalAllowancesResult {
 	zeroEmissionCarFya: Pence;
 	mainPool: PoolResult;
 	specialRatePool: PoolResult;
-	singleAssetPools: readonly (PoolResult & { id: string })[];
+	/**
+	 * Short-life asset pools of this period: brought forward and created by
+	 * this period's additions, except those that reached the cut-off
+	 * (`shortLifeAssetTransfers`).
+	 */
+	singleAssetPools: readonly ShortLifeAssetPoolResult[];
+	/**
+	 * Short-life asset pools that reached their cut-off before the end of
+	 * this period without a final chargeable period: their balance is
+	 * allocated to the main pool this period, included in
+	 * `mainPool.additions` (CAA 2001 s86(2), (5); CA23640).
+	 */
+	shortLifeAssetTransfers: readonly { id: string; cutOff: IsoDate; amount: Pence }[];
 	/** Balancing charges on disposals of assets that had full expensing or the 50% FYA (CAA 2001 s59A, s59B). */
 	firstYearAllowanceBalancingCharges: { fullExpensing: Pence; specialRateFya: Pence };
 	/**

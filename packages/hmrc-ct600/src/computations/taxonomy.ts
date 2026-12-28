@@ -153,6 +153,8 @@ export const CONCEPTS = {
 	SpecialRatePoolTotalAllowances: monetary("trade"),
 	ShortLifeAssetsWrittenDownValue: monetary("trade", "instant"),
 	ShortLifeAssetsExpenditureQualifyingForWritingDownAllowance: monetary("trade"),
+	ShortLifeAssetsExpenditureQualifyingForAnnualInvestmentAllowance: monetary("trade"),
+	ShortLifeAssetsAnnualInvestmentAllowance: monetary("trade"),
 	ShortLifeAssetsWritingDownAllowances: monetary("trade"),
 	ShortLifeAssetsTotalDisposalReceipts: monetary("trade"),
 	ShortLifeAssetsBalancingAllowances: monetary("trade"),
