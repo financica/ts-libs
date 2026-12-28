@@ -1,0 +1,57 @@
+name: uk-accounts (Arelle)
+
+# Validates what @financica/uk-accounts renders with Arelle against the FRC
+# taxonomy packages Companies House and HMRC accept (2025 and 2026): inline
+# XBRL 1.1 with the XHTML schema, XBRL 2.1, Dimensions and calculations.
+# Only for this package, and only when it changes.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - packages/uk-accounts/**
+            - bun.lock
+            - .github/workflows/uk-accounts-arelle.yml
+    pull_request:
+        paths:
+            - packages/uk-accounts/**
+            - bun.lock
+            - .github/workflows/uk-accounts-arelle.yml
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    # frc.org.uk document URLs; a new suite adds a line and a generated module.
+    FRC_2025_URL: https://www.frc.org.uk/documents/7759/FRC-2025-Taxonomy-v1.0.0_LK4mek8.zip
+    FRC_2026_URL: https://www.frc.org.uk/documents/8907/FRC-2026-Taxonomy-v1.0.0.zip
+    ARELLE_VERSION: 2.47.5
+
+jobs:
+    arelle:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.14
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+            - run: bun install --frozen-lockfile
+            - run: python -m pip install "arelle-release==${ARELLE_VERSION}"
+            - uses: actions/cache@v4
+              id: taxonomy
+              with:
+                  path: .frc-taxonomies
+                  key: frc-taxonomies-2025-1.0.0-2026-1.0.0
+            - if: steps.taxonomy.outputs.cache-hit != 'true'
+              run: |
+                  curl -fsSL --create-dirs -o .frc-taxonomies/FRC-2025-Taxonomy-v1.0.0.zip "$FRC_2025_URL"
+                  curl -fsSL --create-dirs -o .frc-taxonomies/FRC-2026-Taxonomy-v1.0.0.zip "$FRC_2026_URL"
+            - run: bun run test:arelle
+              working-directory: packages/uk-accounts
+              env:
+                  UK_ARELLE: arelleCmdLine
+                  UK_FRC_TAXONOMIES: ${{ github.workspace }}/.frc-taxonomies

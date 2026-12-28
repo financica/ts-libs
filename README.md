@@ -35,6 +35,7 @@ its own.
 | [`@financica/stripe-tax-invoices`](packages/stripe-tax-invoices)       | 0.1.1   | PDF parser for Stripe's monthly tax invoice for its own fees                                                                      |
 | [`@financica/stripe-ubl`](packages/stripe-ubl)                         | 6.1.1   | Convert Stripe invoices and credit notes into Peppol BIS Billing 3.0 UBL                                                          |
 | [`@financica/ubl`](packages/ubl)                                       | 0.23.1  | UBL invoices: parse, build and serialize Peppol BIS Billing 3.0                                                                   |
+| [`@financica/uk-accounts`](packages/uk-accounts)                       | 0.1.0   | UK annual accounts (FRS 105 micro, FRS 102 Section 1A small, dormant) as iXBRL on the FRC taxonomy, for Companies House and HMRC  |
 | [`@financica/vies-client`](packages/vies-client)                       | 0.1.0   | EU VAT number check at VIES: validity, name and address, consultation numbers, transient refusals                                 |
 | [`@financica/xbrl`](packages/xbrl)                                     | 0.3.0   | XBRL 2.1 instance document parser and serializer                                                                                  |
 

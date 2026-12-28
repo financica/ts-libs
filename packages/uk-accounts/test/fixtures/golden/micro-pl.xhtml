@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" xmlns:ixt2="http://www.xbrl.org/inlineXBRL/transformation/2011-07-31" xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:link="http://www.xbrl.org/2003/linkbase" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:core="http://xbrl.frc.org.uk/fr/2026-01-01/core" xmlns:bus="http://xbrl.frc.org.uk/cd/2026-01-01/business" xmlns:direp="http://xbrl.frc.org.uk/reports/2026-01-01/direp" xmlns:countries="http://xbrl.frc.org.uk/cd/2026-01-01/countries" xmlns:curr="http://xbrl.frc.org.uk/cd/2026-01-01/currencies" xml:lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+<title>Example Micro Ltd: annual accounts for the year ended 31 March 2026</title>
+<style type="text/css">
+body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #000; background: #fff; margin: 0; }
+.page { max-width: 180mm; margin: 0 auto; padding: 15mm 15mm 20mm; page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 16pt; margin: 0 0 4pt; }
+h2 { font-size: 12pt; margin: 18pt 0 6pt; }
+h3 { font-size: 10pt; margin: 12pt 0 4pt; }
+p { margin: 4pt 0; }
+.cover { text-align: center; padding-top: 60mm; }
+.muted { color: #444; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+th, td { padding: 2pt 4pt; vertical-align: bottom; }
+th { font-weight: bold; text-align: right; }
+th.label, td.label { text-align: left; }
+td.amount { text-align: right; white-space: nowrap; width: 22%; }
+td.indent { padding-left: 14pt; }
+tr.subtotal td.amount { border-top: 1px solid #000; }
+tr.total td { font-weight: bold; }
+tr.total td.amount { border-top: 1px solid #000; border-bottom: 3px double #000; }
+tr.heading td { font-weight: bold; padding-top: 8pt; }
+.statements { margin-top: 14pt; }
+.signature { margin-top: 18pt; }
+</style>
+</head>
+<body>
+<div style="display:none">
+<ix:header>
+<ix:hidden>
+<ix:nonNumeric name="bus:EntityDormantTruefalse" contextRef="c1">false</ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountsStatusAuditedOrUnaudited" contextRef="c2"></ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountsType" contextRef="c3"></ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountingStandardsApplied" contextRef="c4"></ix:nonNumeric>
+<ix:nonNumeric name="bus:LegalFormEntity" contextRef="c5"></ix:nonNumeric>
+<ix:nonNumeric name="bus:EntityTradingStatus" contextRef="c1"></ix:nonNumeric>
+<ix:nonNumeric name="bus:StartDateForPeriodCoveredByReport" contextRef="c6" format="ixt2:datedaymonthyearen">1 April 2025</ix:nonNumeric>
+<ix:nonNumeric name="bus:StartDateForPriorPeriod" contextRef="c6" format="ixt2:datedaymonthyearen">1 April 2024</ix:nonNumeric>
+<ix:nonNumeric name="bus:EndDateForPriorPeriod" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2025</ix:nonNumeric>
+<ix:nonNumeric name="core:DirectorSigningFinancialStatements" contextRef="c7"></ix:nonNumeric>
+<ix:nonNumeric name="bus:CountryFormationOrIncorporation" contextRef="c8"></ix:nonNumeric>
+<ix:nonNumeric name="bus:NameProductionSoftware" contextRef="c1">Financica</ix:nonNumeric>
+<ix:nonNumeric name="bus:VersionProductionSoftware" contextRef="c1">0.1.0</ix:nonNumeric>
+</ix:hidden>
+<ix:references>
+<link:schemaRef xlink:type="simple" xlink:href="https://xbrl.frc.org.uk/FRS-102/2026-01-01/FRS-102-2026-01-01.xsd"/>
+</ix:references>
+<ix:resources>
+<xbrli:context id="c1"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c2"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountsStatusDimension">bus:AuditExempt-NoAccountantsReport</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c3"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountsTypeDimension">bus:FullAccounts</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c4"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountingStandardsDimension">bus:Micro-entities</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c5"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:LegalFormEntityDimension">bus:PrivateLimitedCompanyLtd</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c6"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c7"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityOfficersDimension">bus:Director1</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c8"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="countries:CountriesRegionsDimension">countries:Scotland</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c9"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityContactTypeDimension">bus:RegisteredOffice</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c10"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2024-04-01</xbrli:startDate><xbrli:endDate>2025-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c11"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c12"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:WithinOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c13"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:WithinOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c14"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:AfterOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c15"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:AfterOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c16"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityOfficersDimension">bus:Director1</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c17"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">SC123456</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityOfficersDimension">bus:Director1</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:unit id="GBP"><xbrli:measure>iso4217:GBP</xbrli:measure></xbrli:unit>
+<xbrli:unit id="pure"><xbrli:measure>xbrli:pure</xbrli:measure></xbrli:unit>
+</ix:resources>
+</ix:header>
+</div>
+<div class="page cover">
+<h1><ix:nonNumeric name="bus:EntityCurrentLegalOrRegisteredName" contextRef="c1">Example Micro Ltd</ix:nonNumeric></h1>
+<p>Company registration number <ix:nonNumeric name="bus:UKCompaniesHouseRegisteredNumber" contextRef="c1">SC123456</ix:nonNumeric></p>
+<h2>Unaudited financial statements</h2>
+<p>for the year ended <ix:nonNumeric name="bus:EndDateForPeriodCoveredByReport" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2026</ix:nonNumeric></p>
+<p class="muted">Prepared under FRS 105</p>
+<h3>Registered office</h3>
+<p><ix:nonNumeric name="bus:AddressLine1" contextRef="c9">1 High Street</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:PrincipalLocation-CityOrTown" contextRef="c9">Edinburgh</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:PostalCodeZip" contextRef="c9">EH1 1AA</ix:nonNumeric></p>
+<h3>Director</h3>
+<p><ix:nonNumeric name="bus:NameEntityOfficer" contextRef="c7">Ada Example</ix:nonNumeric></p>
+</div>
+<div class="page">
+<h1>Example Micro Ltd</h1>
+<h2>Profit and loss account for the year ended 31 March 2026</h2>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Turnover</td><td class="amount"><ix:nonFraction name="core:TurnoverRevenue" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">48,133</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:TurnoverRevenue" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">38,123</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Cost of raw materials and consumables</td><td class="amount">(<ix:nonFraction name="core:RawMaterialsConsumablesUsed" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">805</ix:nonFraction>)</td><td class="amount"><ix:nonFraction name="core:RawMaterialsConsumablesUsed" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:zerodash">-</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Staff costs</td><td class="amount">(<ix:nonFraction name="core:StaffCostsEmployeeBenefitsExpense" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">37,287</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:StaffCostsEmployeeBenefitsExpense" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">28,028</ix:nonFraction>)</td></tr>
+<tr class="item"><td class="label">Depreciation and other amounts written off assets</td><td class="amount"><ix:nonFraction name="core:DepreciationAmortisationImpairmentExpense" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:zerodash">-</ix:nonFraction></td><td class="amount">(<ix:nonFraction name="core:DepreciationAmortisationImpairmentExpense" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">29</ix:nonFraction>)</td></tr>
+<tr class="item"><td class="label">Other charges</td><td class="amount">(<ix:nonFraction name="core:OtherOperatingExpensesFormat2" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">17,121</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:OtherOperatingExpensesFormat2" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">17,716</ix:nonFraction>)</td></tr>
+<tr class="item"><td class="label">Tax</td><td class="amount"><ix:nonFraction name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:zerodash">-</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:zerodash">-</ix:nonFraction></td></tr>
+<tr class="total"><td class="label">Profit (loss) for the financial year</td><td class="amount">(<ix:nonFraction name="core:ProfitLoss" contextRef="c1" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">7,080</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:ProfitLoss" contextRef="c10" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">7,650</ix:nonFraction>)</td></tr></table>
+</div>
+<div class="page">
+<h1>Example Micro Ltd</h1>
+<p>Company registration number SC123456</p>
+<h2>Balance sheet as at <ix:nonNumeric name="bus:BalanceSheetDate" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2026</ix:nonNumeric></h2>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Fixed assets</td><td class="amount"><ix:nonFraction name="core:FixedAssets" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">34,992</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:FixedAssets" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">45,118</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Current assets</td><td class="amount"><ix:nonFraction name="core:CurrentAssets" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">20,716</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:CurrentAssets" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">13,548</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Creditors: amounts falling due within one year</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">67,650</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">41,159</ix:nonFraction>)</td></tr>
+<tr class="subtotal"><td class="label">Net current assets (liabilities)</td><td class="amount">(<ix:nonFraction name="core:NetCurrentAssetsLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">46,934</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:NetCurrentAssetsLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">27,611</ix:nonFraction>)</td></tr>
+<tr class="subtotal"><td class="label">Total assets less current liabilities</td><td class="amount">(<ix:nonFraction name="core:TotalAssetsLessCurrentLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">11,942</ix:nonFraction>)</td><td class="amount"><ix:nonFraction name="core:TotalAssetsLessCurrentLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">17,507</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Creditors: amounts falling due after more than one year</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c14" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">36,642</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c15" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">60,350</ix:nonFraction>)</td></tr>
+<tr class="item"><td class="label">Accruals and deferred income</td><td class="amount">(<ix:nonFraction name="core:AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,300</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">3,340</ix:nonFraction>)</td></tr>
+<tr class="total"><td class="label">Net assets (liabilities)</td><td class="amount">(<ix:nonFraction name="core:NetAssetsLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">53,884</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:NetAssetsLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">46,183</ix:nonFraction>)</td></tr>
+<tr class="heading"><td class="label" colspan="3">Capital and reserves</td></tr>
+<tr class="total"><td class="label">Total capital and reserves</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">53,884</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">46,183</ix:nonFraction>)</td></tr></table>
+<div class="statements"><p><ix:nonNumeric name="direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies" contextRef="c1">For the year ending 31 March 2026 the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit" contextRef="c1">The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476 of the Companies Act 2006.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct" contextRef="c1">The director acknowledges their responsibilities for complying with the requirements of the Companies Act 2006 with respect to accounting records and the preparation of accounts.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime" contextRef="c1">These accounts have been prepared in accordance with the micro-entity provisions.</ix:nonNumeric></p></div>
+<div class="signature">
+<p>These financial statements were approved by the board of directors and authorised for issue on <ix:nonNumeric name="core:DateAuthorisationFinancialStatementsForIssue" contextRef="c6" format="ixt2:datedaymonthyearen">15 September 2026</ix:nonNumeric>, and are signed on behalf of the board by:</p>
+<p>Ada Example<br/>Director</p>
+</div>
+</div>
+<div class="page">
+<h1>Example Micro Ltd</h1>
+<h2>Notes to the financial statements for the year ended 31 March 2026</h2>
+<h3>1. General information</h3>
+<p>Example Micro Ltd is a private company limited by shares and incorporated in Scotland.</p>
+<p>Principal activity: <ix:nonNumeric name="bus:DescriptionPrincipalActivities" contextRef="c1">Software consultancy</ix:nonNumeric></p>
+<h3>2. Statement of compliance</h3>
+<p><ix:nonNumeric name="core:StatementComplianceWithApplicableReportingFramework" contextRef="c1">These financial statements have been prepared in accordance with FRS 105 The Financial Reporting Standard applicable to the Micro-entities Regime and the Companies Act 2006.</ix:nonNumeric></p>
+<h3>3. Employees</h3>
+<p>The average number of persons employed by the company during the year was <ix:nonFraction name="core:AverageNumberEmployeesDuringPeriod" contextRef="c1" unitRef="pure" decimals="0" format="ixt2:numdotdecimal">1</ix:nonFraction> (31 March 2025: <ix:nonFraction name="core:AverageNumberEmployeesDuringPeriod" contextRef="c10" unitRef="pure" decimals="0" format="ixt2:numdotdecimal">1</ix:nonFraction>).</p>
+<h3>4. Advances and credits to directors</h3>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Advances and credits outstanding (Ada Example)</td><td class="amount"><ix:nonFraction name="direp:AdvancesCreditsDirectors" contextRef="c16" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,766</ix:nonFraction></td><td class="amount"><ix:nonFraction name="direp:AdvancesCreditsDirectors" contextRef="c17" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">366</ix:nonFraction></td></tr></table>
+</div>
+</body>
+</html>

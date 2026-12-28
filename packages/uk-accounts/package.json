@@ -1,0 +1,72 @@
+{
+	"name": "@financica/uk-accounts",
+	"version": "0.1.0",
+	"description": "UK statutory annual accounts (FRS 105 micro-entity, FRS 102 Section 1A small, dormant) as inline XBRL on the FRC taxonomy, for Companies House and the CT600 accounts attachment.",
+	"keywords": [
+		"accounts",
+		"companies-house",
+		"ct600",
+		"frc",
+		"frs-102",
+		"frs-105",
+		"hmrc",
+		"inline-xbrl",
+		"ixbrl",
+		"typescript",
+		"uk",
+		"xbrl"
+	],
+	"homepage": "https://github.com/financica/ts-libs/tree/main/packages/uk-accounts#readme",
+	"bugs": "https://github.com/financica/ts-libs/issues",
+	"license": "MIT",
+	"author": "Financica",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/financica/ts-libs.git",
+		"directory": "packages/uk-accounts"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/__tests__/**",
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"clean": "rm -rf dist",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "vitest run --root ../.. --project @financica/uk-accounts",
+		"test:arelle": "UK_ARELLE_REQUIRED=1 vitest run --root ../.. --project @financica/uk-accounts test/arelle.test.ts",
+		"test:watch": "vitest --root ../.. --project @financica/uk-accounts",
+		"test:coverage": "vitest --root ../.. --project @financica/uk-accounts run --coverage",
+		"ci": "bun run lint && bun run format:check && bun run build && bun run typecheck && bun run test",
+		"prepack": "bun run build"
+	},
+	"dependencies": {
+		"fast-xml-parser": "^5.12.2"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

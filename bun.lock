@@ -195,6 +195,13 @@
         "@xmldom/xmldom": "^0.9.11",
       },
     },
+    "packages/uk-accounts": {
+      "name": "@financica/uk-accounts",
+      "version": "0.1.0",
+      "dependencies": {
+        "fast-xml-parser": "^5.12.2",
+      },
+    },
     "packages/vies-client": {
       "name": "@financica/vies-client",
       "version": "0.1.0",
@@ -323,6 +330,8 @@
     "@financica/stripe-ubl": ["@financica/stripe-ubl@workspace:packages/stripe-ubl"],
 
     "@financica/ubl": ["@financica/ubl@workspace:packages/ubl"],
+
+    "@financica/uk-accounts": ["@financica/uk-accounts@workspace:packages/uk-accounts"],
 
     "@financica/vies-client": ["@financica/vies-client@workspace:packages/vies-client"],
 

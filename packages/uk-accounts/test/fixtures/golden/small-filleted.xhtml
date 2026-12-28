@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" xmlns:ixt2="http://www.xbrl.org/inlineXBRL/transformation/2011-07-31" xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:link="http://www.xbrl.org/2003/linkbase" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:core="http://xbrl.frc.org.uk/fr/2025-01-01/core" xmlns:bus="http://xbrl.frc.org.uk/cd/2025-01-01/business" xmlns:direp="http://xbrl.frc.org.uk/reports/2025-01-01/direp" xmlns:countries="http://xbrl.frc.org.uk/cd/2025-01-01/countries" xmlns:curr="http://xbrl.frc.org.uk/cd/2025-01-01/currencies" xml:lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+<title>Example Maintenance Ltd: annual accounts for the year ended 31 March 2026</title>
+<style type="text/css">
+body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #000; background: #fff; margin: 0; }
+.page { max-width: 180mm; margin: 0 auto; padding: 15mm 15mm 20mm; page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 16pt; margin: 0 0 4pt; }
+h2 { font-size: 12pt; margin: 18pt 0 6pt; }
+h3 { font-size: 10pt; margin: 12pt 0 4pt; }
+p { margin: 4pt 0; }
+.cover { text-align: center; padding-top: 60mm; }
+.muted { color: #444; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+th, td { padding: 2pt 4pt; vertical-align: bottom; }
+th { font-weight: bold; text-align: right; }
+th.label, td.label { text-align: left; }
+td.amount { text-align: right; white-space: nowrap; width: 22%; }
+td.indent { padding-left: 14pt; }
+tr.subtotal td.amount { border-top: 1px solid #000; }
+tr.total td { font-weight: bold; }
+tr.total td.amount { border-top: 1px solid #000; border-bottom: 3px double #000; }
+tr.heading td { font-weight: bold; padding-top: 8pt; }
+.statements { margin-top: 14pt; }
+.signature { margin-top: 18pt; }
+</style>
+</head>
+<body>
+<div style="display:none">
+<ix:header>
+<ix:hidden>
+<ix:nonNumeric name="bus:EntityDormantTruefalse" contextRef="c1">false</ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountsStatusAuditedOrUnaudited" contextRef="c2"></ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountsType" contextRef="c3"></ix:nonNumeric>
+<ix:nonNumeric name="bus:AccountingStandardsApplied" contextRef="c4"></ix:nonNumeric>
+<ix:nonNumeric name="bus:LegalFormEntity" contextRef="c5"></ix:nonNumeric>
+<ix:nonNumeric name="bus:EntityTradingStatus" contextRef="c1"></ix:nonNumeric>
+<ix:nonNumeric name="bus:StartDateForPeriodCoveredByReport" contextRef="c6" format="ixt2:datedaymonthyearen">1 April 2025</ix:nonNumeric>
+<ix:nonNumeric name="bus:StartDateForPriorPeriod" contextRef="c6" format="ixt2:datedaymonthyearen">1 April 2024</ix:nonNumeric>
+<ix:nonNumeric name="bus:EndDateForPriorPeriod" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2025</ix:nonNumeric>
+<ix:nonNumeric name="core:DirectorSigningFinancialStatements" contextRef="c7"></ix:nonNumeric>
+<ix:nonNumeric name="bus:CountryFormationOrIncorporation" contextRef="c8"></ix:nonNumeric>
+</ix:hidden>
+<ix:references>
+<link:schemaRef xlink:type="simple" xlink:href="https://xbrl.frc.org.uk/FRS-102/2025-01-01/FRS-102-2025-01-01.xsd"/>
+</ix:references>
+<ix:resources>
+<xbrli:context id="c1"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c2"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountsStatusDimension">bus:AuditExempt-NoAccountantsReport</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c3"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountsTypeDimension">bus:FilletedAccounts</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c4"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:AccountingStandardsDimension">bus:SmallEntities</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c5"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:LegalFormEntityDimension">bus:PrivateLimitedCompanyLtd</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c6"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c7"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityOfficersDimension">bus:Director2</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c8"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="countries:CountriesRegionsDimension">countries:EnglandWales</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c9"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityContactTypeDimension">bus:RegisteredOffice</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c10"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="bus:EntityOfficersDimension">bus:Director1</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c11"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c12"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:WithinOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c13"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:WithinOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c14"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:AfterOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c15"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:AfterOneYear</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c16"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:EquityClassesDimension">core:ShareCapital</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c17"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:EquityClassesDimension">core:ShareCapital</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c18"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:EquityClassesDimension">core:RetainedEarningsAccumulatedLosses</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c19"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:EquityClassesDimension">core:RetainedEarningsAccumulatedLosses</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c20"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2024-04-01</xbrli:startDate><xbrli:endDate>2025-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c21"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:PropertyPlantEquipmentClassesDimension">core:MotorVehicles</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c22"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:PropertyPlantEquipmentClassesDimension">core:MotorVehicles</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c23"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:PropertyPlantEquipmentClassesDimension">core:MotorVehicles</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="c24"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:BetweenOneFiveYears</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="c25"><xbrli:entity><xbrli:identifier scheme="http://www.companieshouse.gov.uk/">01234567</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">core:BetweenOneFiveYears</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:instant>2025-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:unit id="GBP"><xbrli:measure>iso4217:GBP</xbrli:measure></xbrli:unit>
+<xbrli:unit id="pure"><xbrli:measure>xbrli:pure</xbrli:measure></xbrli:unit>
+</ix:resources>
+</ix:header>
+</div>
+<div class="page cover">
+<h1><ix:nonNumeric name="bus:EntityCurrentLegalOrRegisteredName" contextRef="c1">Example Maintenance Ltd</ix:nonNumeric></h1>
+<p>Company registration number <ix:nonNumeric name="bus:UKCompaniesHouseRegisteredNumber" contextRef="c1">01234567</ix:nonNumeric></p>
+<h2>Unaudited financial statements</h2>
+<p>for the year ended <ix:nonNumeric name="bus:EndDateForPeriodCoveredByReport" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2026</ix:nonNumeric></p>
+<p class="muted">Prepared under FRS 102 Section 1A</p>
+<h3>Registered office</h3>
+<p><ix:nonNumeric name="bus:AddressLine1" contextRef="c9">27 Example Street</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:AddressLine2" contextRef="c9">Unit 4</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:PrincipalLocation-CityOrTown" contextRef="c9">London</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:PostalCodeZip" contextRef="c9">N1 1AA</ix:nonNumeric></p>
+<h3>Directors</h3>
+<p><ix:nonNumeric name="bus:NameEntityOfficer" contextRef="c10">Bea Example</ix:nonNumeric></p>
+<p><ix:nonNumeric name="bus:NameEntityOfficer" contextRef="c7">Cal Example</ix:nonNumeric></p>
+</div>
+<div class="page">
+<h1>Example Maintenance Ltd</h1>
+<p>Company registration number 01234567</p>
+<h2>Balance sheet as at <ix:nonNumeric name="bus:BalanceSheetDate" contextRef="c6" format="ixt2:datedaymonthyearen">31 March 2026</ix:nonNumeric></h2>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="heading"><td class="label" colspan="3">Fixed assets</td></tr>
+<tr class="item"><td class="label indent">Tangible assets</td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipment" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,775</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipment" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,550</ix:nonFraction></td></tr>
+<tr class="subtotal"><td class="label">Total fixed assets</td><td class="amount"><ix:nonFraction name="core:FixedAssets" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,775</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:FixedAssets" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,550</ix:nonFraction></td></tr>
+<tr class="heading"><td class="label" colspan="3">Current assets</td></tr>
+<tr class="item"><td class="label indent">Debtors</td><td class="amount"><ix:nonFraction name="core:Debtors" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">33,328</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:Debtors" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">33,328</ix:nonFraction></td></tr>
+<tr class="item"><td class="label indent">Cash at bank and in hand</td><td class="amount"><ix:nonFraction name="core:CashBankOnHand" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,446</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:CashBankOnHand" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:zerodash">-</ix:nonFraction></td></tr>
+<tr class="subtotal"><td class="label">Total current assets</td><td class="amount"><ix:nonFraction name="core:CurrentAssets" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">38,774</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:CurrentAssets" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">33,328</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Creditors: amounts falling due within one year</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">12,699</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">12,699</ix:nonFraction>)</td></tr>
+<tr class="subtotal"><td class="label">Net current assets (liabilities)</td><td class="amount"><ix:nonFraction name="core:NetCurrentAssetsLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">26,075</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:NetCurrentAssetsLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">20,629</ix:nonFraction></td></tr>
+<tr class="subtotal"><td class="label">Total assets less current liabilities</td><td class="amount"><ix:nonFraction name="core:TotalAssetsLessCurrentLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">28,850</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:TotalAssetsLessCurrentLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">26,179</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Creditors: amounts falling due after more than one year</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c14" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">29,554</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Creditors" contextRef="c15" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">35,000</ix:nonFraction>)</td></tr>
+<tr class="total"><td class="label">Net assets (liabilities)</td><td class="amount">(<ix:nonFraction name="core:NetAssetsLiabilities" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">704</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:NetAssetsLiabilities" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">8,821</ix:nonFraction>)</td></tr>
+<tr class="heading"><td class="label" colspan="3">Capital and reserves</td></tr>
+<tr class="item"><td class="label indent">Share capital</td><td class="amount"><ix:nonFraction name="core:Equity" contextRef="c16" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">1</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:Equity" contextRef="c17" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">1</ix:nonFraction></td></tr>
+<tr class="item"><td class="label indent">Retained earnings (Accumulated losses)</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c18" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">705</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c19" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">8,822</ix:nonFraction>)</td></tr>
+<tr class="total"><td class="label">Total capital and reserves</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c6" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">704</ix:nonFraction>)</td><td class="amount">(<ix:nonFraction name="core:Equity" contextRef="c11" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal" sign="-">8,821</ix:nonFraction>)</td></tr></table>
+<div class="statements"><p><ix:nonNumeric name="direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies" contextRef="c1">For the year ending 31 March 2026 the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit" contextRef="c1">The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476 of the Companies Act 2006.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct" contextRef="c1">The directors acknowledge their responsibilities for complying with the requirements of the Companies Act 2006 with respect to accounting records and the preparation of accounts.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime" contextRef="c1">These accounts have been prepared in accordance with the provisions applicable to companies subject to the small companies regime and are delivered in accordance with those provisions.</ix:nonNumeric></p>
+<p><ix:nonNumeric name="direp:StatementThatDirectorsHaveElectedNotToDeliverProfitLossAccountUnderSection4445ACompaniesAct2006" contextRef="c1">In accordance with section 444 of the Companies Act 2006 the directors have elected not to deliver a copy of the profit and loss account.</ix:nonNumeric></p></div>
+<div class="signature">
+<p>These financial statements were approved by the board of directors and authorised for issue on <ix:nonNumeric name="core:DateAuthorisationFinancialStatementsForIssue" contextRef="c6" format="ixt2:datedaymonthyearen">28 October 2026</ix:nonNumeric>, and are signed on behalf of the board by:</p>
+<p>Cal Example<br/>Director</p>
+</div>
+</div>
+<div class="page">
+<h1>Example Maintenance Ltd</h1>
+<h2>Notes to the financial statements for the year ended 31 March 2026</h2>
+<h3>1. General information</h3>
+<p>Example Maintenance Ltd is a private company limited by shares and incorporated in England and Wales.</p>
+<p>Principal activity: <ix:nonNumeric name="bus:DescriptionPrincipalActivities" contextRef="c1">Building maintenance</ix:nonNumeric></p>
+<h3>2. Statement of compliance</h3>
+<p><ix:nonNumeric name="core:StatementComplianceWithApplicableReportingFramework" contextRef="c1">These financial statements have been prepared in accordance with Section 1A of FRS 102 The Financial Reporting Standard applicable in the UK and Republic of Ireland and the Companies Act 2006.</ix:nonNumeric></p>
+<h3>3. Accounting policies</h3>
+<h3>Turnover</h3>
+<p><ix:nonNumeric name="core:RevenueRecognitionPolicy" contextRef="c1">Turnover is the fair value of consideration received or receivable for services provided, net of VAT.</ix:nonNumeric></p>
+<h3>Tangible fixed assets</h3>
+<p>Motor vehicles are depreciated at 25% a year on cost.</p>
+<h3>4. Employees</h3>
+<p>The average number of persons employed by the company during the year was <ix:nonFraction name="core:AverageNumberEmployeesDuringPeriod" contextRef="c1" unitRef="pure" decimals="0" format="ixt2:numdotdecimal">3</ix:nonFraction> (31 March 2025: <ix:nonFraction name="core:AverageNumberEmployeesDuringPeriod" contextRef="c20" unitRef="pure" decimals="0" format="ixt2:numdotdecimal">2</ix:nonFraction>).</p>
+<h3>5. Tangible fixed assets</h3>
+<table><tr><th class="label"></th><th>Motor vehicles<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Cost or valuation at 31 March 2025</td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipmentGrossCost" contextRef="c21" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">11,100</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Cost or valuation at 31 March 2026</td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipmentGrossCost" contextRef="c22" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">11,100</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Depreciation and impairment at 31 March 2025</td><td class="amount"><ix:nonFraction name="core:AccumulatedDepreciationImpairmentPropertyPlantEquipment" contextRef="c21" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,550</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Charge for the period</td><td class="amount"><ix:nonFraction name="core:IncreaseFromDepreciationChargeForYearPropertyPlantEquipment" contextRef="c23" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,775</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Depreciation and impairment at 31 March 2026</td><td class="amount"><ix:nonFraction name="core:AccumulatedDepreciationImpairmentPropertyPlantEquipment" contextRef="c22" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">8,325</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Net book value at 31 March 2026</td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipment" contextRef="c22" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,775</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Net book value at 31 March 2025</td><td class="amount"><ix:nonFraction name="core:PropertyPlantEquipment" contextRef="c21" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">5,550</ix:nonFraction></td></tr></table>
+<h3>6. Debtors</h3>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Trade debtors (Within one year)</td><td class="amount"><ix:nonFraction name="core:TradeDebtorsTradeReceivables" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">26,380</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:TradeDebtorsTradeReceivables" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">26,380</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Amounts owed by directors (Within one year)</td><td class="amount"><ix:nonFraction name="core:AmountsOwedByDirectors" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">6,948</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:AmountsOwedByDirectors" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">6,948</ix:nonFraction></td></tr></table>
+<h3>7. Creditors</h3>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Bank loans and overdrafts (After one year)</td><td class="amount"><ix:nonFraction name="core:BankBorrowingsOverdrafts" contextRef="c14" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">29,554</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:BankBorrowingsOverdrafts" contextRef="c15" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">35,000</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Bank loans and overdrafts (Within one year)</td><td class="amount"><ix:nonFraction name="core:BankBorrowingsOverdrafts" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">10,000</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:BankBorrowingsOverdrafts" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">10,000</ix:nonFraction></td></tr>
+<tr class="item"><td class="label">Accruals and deferred income (Within one year)</td><td class="amount"><ix:nonFraction name="core:AccruedLiabilitiesDeferredIncome" contextRef="c12" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,699</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:AccruedLiabilitiesDeferredIncome" contextRef="c13" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">2,699</ix:nonFraction></td></tr></table>
+<h3>8. Operating lease commitments</h3>
+<table><tr><th class="label"></th><th>31 March 2026<br/>&#163;</th><th>31 March 2025<br/>&#163;</th></tr>
+<tr class="item"><td class="label">Total future minimum lease payments (Between one and five years)</td><td class="amount"><ix:nonFraction name="core:FutureMinimumLeasePaymentsUnderNon-cancellableOperatingLeases" contextRef="c24" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">12,000</ix:nonFraction></td><td class="amount"><ix:nonFraction name="core:FutureMinimumLeasePaymentsUnderNon-cancellableOperatingLeases" contextRef="c25" unitRef="GBP" decimals="0" format="ixt2:numdotdecimal">18,000</ix:nonFraction></td></tr></table>
+<h3>9. Financial commitments, guarantees and contingencies</h3>
+<p><ix:nonNumeric name="core:DescriptionFinancialCommitmentsOtherThanCapitalCommitments" contextRef="c1">The bank loan is secured by a fixed charge over the motor vehicles.</ix:nonNumeric></p>
+</div>
+</body>
+</html>
