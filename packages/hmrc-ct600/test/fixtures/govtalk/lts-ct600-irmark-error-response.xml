@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+  <EnvelopeVersion>2.0</EnvelopeVersion>
+  <Header>
+    <MessageDetails>
+      <Class>HMRC-CT-CT600</Class>
+      <Qualifier>error</Qualifier>
+      <Function>submit</Function>
+      <CorrelationID>1684325695736266594</CorrelationID>
+      <ResponseEndPoint>http://localhost:5665/LTS/LTSServlet</ResponseEndPoint>
+      <Transformation>XML</Transformation>
+      <GatewayTimestamp>2026-12-28T11:17:55.017</GatewayTimestamp>
+    </MessageDetails>
+    <SenderDetails />
+  </Header>
+  <GovTalkDetails>
+    <Keys />
+    <GovTalkErrors>
+      <Error>
+        <RaisedBy>ChRIS</RaisedBy>
+        <Number>3001</Number>
+        <Type>business</Type>
+        <Text>Your submission failed due to business validation errors. Please see below for details.</Text>
+      </Error>
+    </GovTalkErrors>
+  </GovTalkDetails>
+  <Body>
+    <ErrorResponse xmlns="http://www.govtalk.gov.uk/CM/errorresponse" SchemaVersion="2.0">
+      <Application>
+        <MessageCount>1</MessageCount>
+      </Application>
+      <Error>
+        <RaisedBy>ChRIS</RaisedBy>
+        <Number>2021</Number>
+        <Type>business</Type>
+        <Text>The supplied IRmark is incorrect.</Text>
+        <Location>IRmark</Location>
+      </Error>
+    </ErrorResponse>
+  </Body>
+</GovTalkMessage>
+

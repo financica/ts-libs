@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!-- Transaction Engine: Document Submission Protocol v2.0, section 3.10.4 sample. -->
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+ <EnvelopeVersion>2.0</EnvelopeVersion>
+ <Header>
+  <MessageDetails>
+   <Class>HMRC-SA-SA100</Class>
+   <Qualifier>response</Qualifier>
+   <Function>list</Function>
+   <TransactionID></TransactionID>
+   <CorrelationID></CorrelationID>
+   <ResponseEndPoint PollInterval="10"></ResponseEndPoint>
+   <GatewayTimestamp>2017-02-13T09:32:25.147</GatewayTimestamp>
+  </MessageDetails>
+  <SenderDetails/>
+ </Header>
+ <GovTalkDetails>
+  <Keys/>
+ </GovTalkDetails>
+ <Body>
+  <StatusReport>
+   <SenderID />
+   <StartTimeStamp>27/01/2017 13:00:00</StartTimeStamp>
+   <EndTimeStamp>28/11/2017 17:00:00</EndTimeStamp>
+   <StatusRecord>
+    <TimeStamp>30/01/2017 10:58:46</TimeStamp>
+    <CorrelationID>EDD8B2F6C21E4B5BAD43B3C085144549</CorrelationID>
+    <TransactionID />
+    <Identifiers>
+     <Identifier Type="UTR">1234567890</Identifier>
+    </Identifiers>
+    <Status>SUBMISSION_RESPONSE</Status>
+   </StatusRecord>
+   <StatusRecord>
+    <TimeStamp>30/01/2017 10:59:09</TimeStamp>
+    <CorrelationID>3F051EA3BF8A47A4BB8A3EB37781201E</CorrelationID>
+    <TransactionID />
+    <Identifiers>
+     <Identifier Type="UTR">1234567890</Identifier>
+    </Identifiers>
+    <Status>SUBMISSION_RESPONSE</Status>
+   </StatusRecord>
+  </StatusReport>
+ </Body>
+</GovTalkMessage>

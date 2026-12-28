@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Transaction Engine: Document Submission Protocol v2.0, section 3.6.2.4 sample
+     (the sample's TransactionID end tag and empty xmlns corrected to the Appendix C namespace). -->
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+ <EnvelopeVersion>2.0</EnvelopeVersion>
+ <Header>
+  <MessageDetails>
+   <Class>HMRC-SA-SA100</Class>
+   <Qualifier>error</Qualifier>
+   <Function>submit</Function>
+   <TransactionID></TransactionID>
+   <CorrelationID>46DCD4CC7E194088B99857931C185829</CorrelationID>
+   <ResponseEndPoint PollInterval="10"></ResponseEndPoint>
+   <Transformation>XML</Transformation>
+   <GatewayTimestamp>2017-02-15T16:05:56.523</GatewayTimestamp>
+  </MessageDetails>
+  <SenderDetails />
+ </Header>
+ <GovTalkDetails>
+  <Keys />
+  <GovTalkErrors>
+   <Error>
+    <RaisedBy>Department</RaisedBy>
+    <Number>3001</Number>
+    <Type>business</Type>
+    <Text>The submission of this document has failed due to departmental specific business logic in the Body tag.</Text>
+   </Error>
+  </GovTalkErrors>
+ </GovTalkDetails>
+ <Body>
+  <ErrorResponse xmlns="http://www.govtalk.gov.uk/CM/errorresponse" SchemaVersion="2.0">
+   <Application>
+    <MessageCount>1</MessageCount>
+   </Application>
+   <Error>
+    <RaisedBy>System</RaisedBy>
+    <Number>5005</Number>
+    <Type>business</Type>
+    <Text>Keys in the GovTalkDetails do not match those in the IRheader.</Text>
+    <Location>/hd:GovTalkMessage[1]/hd:Body[1]/MTR:IRenvelope[1]/MTR:IRheader[1]/MTR:Keys[1]/MTR:Key[1]</Location>
+   </Error>
+  </ErrorResponse>
+ </Body>
+</GovTalkMessage>

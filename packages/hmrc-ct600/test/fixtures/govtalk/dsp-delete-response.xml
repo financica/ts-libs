@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- Transaction Engine: Document Submission Protocol v2.0, section 3.8.4 sample. -->
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+ <EnvelopeVersion>2.0</EnvelopeVersion>
+ <Header>
+  <MessageDetails>
+   <Class>HMRC-SA-SA100</Class>
+   <Qualifier>response</Qualifier>
+   <Function>delete</Function>
+   <TransactionID></TransactionID>
+   <CorrelationID>291466B985C443AC90D6CA705DCA113F</CorrelationID>
+   <ResponseEndPoint PollInterval="10"></ResponseEndPoint>
+   <GatewayTimestamp>2017-02-13T09:33:31.256</GatewayTimestamp>
+  </MessageDetails>
+  <SenderDetails/>
+ </Header>
+ <GovTalkDetails>
+  <Keys/>
+ </GovTalkDetails>
+ <Body></Body>
+</GovTalkMessage>

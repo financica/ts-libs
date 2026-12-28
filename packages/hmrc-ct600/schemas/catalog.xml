@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Resolves the W3C XML-DSig schema the GovTalk envelope imports to the local
+     copy shipped in HMRC's LTS CT package, so validation runs offline:
+     XML_CATALOG_FILES=schemas/catalog.xml xmllint with nonet and schema. -->
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+	<system systemId="http://www.w3.org/TR/2001/PR-xmldsig-core-20010820/xmldsig-core-schema.xsd" uri="xmldsig-core-schema.xsd"/>
+	<uri name="http://www.w3.org/TR/2001/PR-xmldsig-core-20010820/xmldsig-core-schema.xsd" uri="xmldsig-core-schema.xsd"/>
+</catalog>

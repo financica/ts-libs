@@ -1,0 +1,54 @@
+{
+	"name": "@financica/hmrc-ct600",
+	"version": "0.1.0",
+	"description": "UK company tax return (CT600): a deterministic corporation tax computation engine, the CT600 GovTalk XML with IRmark, tax computations iXBRL, and a Transaction Engine client.",
+	"homepage": "https://github.com/financica/ts-libs/tree/main/packages/hmrc-ct600#readme",
+	"bugs": "https://github.com/financica/ts-libs/issues",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/financica/ts-libs.git",
+		"directory": "packages/hmrc-ct600"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/__tests__/**",
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md",
+		"schemas"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"import": "./dist/index.js",
+			"types": "./dist/index.d.ts"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"clean": "rm -rf dist",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "vitest run --root ../.. --project @financica/hmrc-ct600",
+		"test:watch": "vitest --root ../.. --project @financica/hmrc-ct600",
+		"test:coverage": "vitest --root ../.. --project @financica/hmrc-ct600 run --coverage",
+		"ci": "bun run lint && bun run format:check && bun run build && bun run typecheck && bun run test",
+		"prepack": "bun run build"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

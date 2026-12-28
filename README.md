@@ -21,6 +21,7 @@ its own.
 | [`@financica/edavki`](packages/edavki)                                 | 0.1.0   | Slovenian eDavki (FURS): build and serialize the DDV-O VAT return as EDP XML                                                      |
 | [`@financica/facturx`](packages/facturx)                               | 0.2.1   | Factur-X / ZUGFeRD (EN 16931 CII) hybrid e-invoices: parse, generate, embed in PDF/A-3                                            |
 | [`@financica/gst-einvoice-qr`](packages/gst-einvoice-qr)               | 0.2.0   | Decode, verify and reconcile the signed QR code on Indian GST e-invoices (IRP / IRN)                                              |
+| [`@financica/hmrc-ct600`](packages/hmrc-ct600)                         | 0.1.0   | UK company tax return: corporation tax engine, CT600 GovTalk XML with IRmark, computations iXBRL, Transaction Engine client       |
 | [`@financica/hmrc-mtd-vat`](packages/hmrc-mtd-vat)                     | 0.1.0   | HMRC VAT (MTD): OAuth, obligations, the nine-box return checked before submission, and the fraud prevention headers               |
 | [`@financica/iso4217`](packages/iso4217)                               | 0.2.0   | ISO 4217 currency codes, numeric codes, minor units and entities                                                                  |
 | [`@financica/myminfin`](packages/myminfin)                             | 0.16.0  | Client and document generators for the Belgian SPF Finances MyMinFin, Intervat and Belcotax APIs                                  |

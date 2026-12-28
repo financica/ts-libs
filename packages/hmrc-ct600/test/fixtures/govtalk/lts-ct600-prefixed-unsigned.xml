@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope" xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><EnvelopeVersion>2.0</EnvelopeVersion><Header><MessageDetails><Class>HMRC-CT-CT600</Class><Qualifier>request</Qualifier><Function>submit</Function><CorrelationID></CorrelationID><Transformation>XML</Transformation><GatewayTest>1</GatewayTest></MessageDetails><SenderDetails><IDAuthentication><SenderID>CTUser100</SenderID><Authentication><Method>clear</Method><Role>principal</Role><Value>password</Value></Authentication></IDAuthentication></SenderDetails></Header><GovTalkDetails><Keys><Key Type="UTR">8596148860</Key></Keys><ChannelRouting><Channel><URI>0000</URI><Product>Financica</Product><Version>0.1.0</Version></Channel><Timestamp>2026-12-28T00:00:00</Timestamp></ChannelRouting></GovTalkDetails><Body>
+	<ct:IRenvelope><ct:IRheader><ct:Keys><ct:Key Type="UTR">8596148860</ct:Key></ct:Keys>
+		<ct:PeriodEnd>2026-03-31</ct:PeriodEnd>
+		<ct:DefaultCurrency>GBP</ct:DefaultCurrency>
+		<ct:Manifest><ct:Contains><ct:Reference><ct:Namespace>http://www.govtalk.gov.uk/taxation/CT/5</ct:Namespace>
+		<ct:SchemaVersion>2025-v1.994</ct:SchemaVersion>
+		<ct:TopElementName>CompanyTaxReturn</ct:TopElementName></ct:Reference></ct:Contains></ct:Manifest>
+		<ct:IRmark Type="generic"/>
+		<ct:Sender>Company</ct:Sender></ct:IRheader>
+		<ct:CompanyTaxReturn ReturnType="new"><ct:CompanyInformation><ct:CompanyName>Example Trading Limited</ct:CompanyName>
+		<ct:RegistrationNumber>01234567</ct:RegistrationNumber>
+		<ct:Reference>8596148860</ct:Reference>
+		<ct:CompanyType>0</ct:CompanyType>
+		<ct:PeriodCovered><ct:From>2025-04-01</ct:From>
+		<ct:To>2026-03-31</ct:To></ct:PeriodCovered></ct:CompanyInformation>
+		<ct:ReturnInfoSummary><ct:Accounts><ct:ThisPeriodAccounts>yes</ct:ThisPeriodAccounts></ct:Accounts>
+		<ct:Computations><ct:ThisPeriodComputations>yes</ct:ThisPeriodComputations></ct:Computations></ct:ReturnInfoSummary>
+		<ct:Turnover><ct:Total>100000.00</ct:Total></ct:Turnover>
+		<ct:CompanyTaxCalculation><ct:Income><ct:Trading><ct:Profits>10000.00</ct:Profits>
+		<ct:NetProfits>10000.00</ct:NetProfits></ct:Trading></ct:Income>
+		<ct:ProfitsBeforeOtherDeductions>10000.00</ct:ProfitsBeforeOtherDeductions>
+		<ct:ChargesAndReliefs><ct:ProfitsBeforeDonationsAndGroupRelief>10000.00</ct:ProfitsBeforeDonationsAndGroupRelief></ct:ChargesAndReliefs>
+		<ct:ChargeableProfits>10000.00</ct:ChargeableProfits>
+		<ct:CorporationTaxChargeable><ct:AssociatedCompanies><ct:ThisPeriod>0</ct:ThisPeriod>
+		<ct:StartingOrSmallCompaniesRate>yes</ct:StartingOrSmallCompaniesRate></ct:AssociatedCompanies>
+		<ct:FinancialYearOne><ct:Year>2025</ct:Year>
+		<ct:Details><ct:Profit>10000.00</ct:Profit>
+		<ct:TaxRate>19.00</ct:TaxRate>
+		<ct:Tax>1900.00</ct:Tax></ct:Details></ct:FinancialYearOne></ct:CorporationTaxChargeable>
+		<ct:CorporationTax>1900.00</ct:CorporationTax>
+		<ct:NetCorporationTaxChargeable>1900.00</ct:NetCorporationTaxChargeable></ct:CompanyTaxCalculation>
+		<ct:CalculationOfTaxOutstandingOrOverpaid><ct:NetCorporationTaxLiability>1900.00</ct:NetCorporationTaxLiability>
+		<ct:TaxChargeable>1900.00</ct:TaxChargeable>
+		<ct:TaxPayable>1900.00</ct:TaxPayable></ct:CalculationOfTaxOutstandingOrOverpaid>
+		<ct:TaxReconciliation><ct:TaxOutstandingOrOverpaid><ct:TaxOutstanding>1900.00</ct:TaxOutstanding></ct:TaxOutstandingOrOverpaid></ct:TaxReconciliation>
+		<ct:Declaration><ct:AcceptDeclaration>yes</ct:AcceptDeclaration>
+		<ct:Name>A Director &amp; Secretary</ct:Name>
+		<ct:Status>Director</ct:Status></ct:Declaration>
+		<ct:AttachedFiles><ct:XBRLsubmission><ct:Computation><ct:Instance><ct:EncodedInlineXBRLDocument Filename="computations.html">PGh0bWwgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxib2R5PnBsYWNlaG9sZGVyPC9ib2R5PjwvaHRtbD4=</ct:EncodedInlineXBRLDocument></ct:Instance></ct:Computation>
+		<ct:Accounts><ct:Instance><ct:EncodedInlineXBRLDocument Filename="accounts.html">PGh0bWwgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGh0bWwiPjxib2R5PnBsYWNlaG9sZGVyPC9ib2R5PjwvaHRtbD4=</ct:EncodedInlineXBRLDocument></ct:Instance></ct:Accounts></ct:XBRLsubmission></ct:AttachedFiles></ct:CompanyTaxReturn></ct:IRenvelope>
+</Body>
+</GovTalkMessage>
