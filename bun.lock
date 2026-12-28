@@ -85,6 +85,10 @@
       "name": "@financica/gst-einvoice-qr",
       "version": "0.2.0",
     },
+    "packages/hmrc-mtd-vat": {
+      "name": "@financica/hmrc-mtd-vat",
+      "version": "0.1.0",
+    },
     "packages/iso4217": {
       "name": "@financica/iso4217",
       "version": "0.2.0",
@@ -287,6 +291,8 @@
     "@financica/facturx": ["@financica/facturx@workspace:packages/facturx"],
 
     "@financica/gst-einvoice-qr": ["@financica/gst-einvoice-qr@workspace:packages/gst-einvoice-qr"],
+
+    "@financica/hmrc-mtd-vat": ["@financica/hmrc-mtd-vat@workspace:packages/hmrc-mtd-vat"],
 
     "@financica/iso4217": ["@financica/iso4217@workspace:packages/iso4217"],
 
