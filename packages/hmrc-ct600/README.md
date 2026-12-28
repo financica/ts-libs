@@ -169,6 +169,19 @@ computations tag it as `ShortLifeAssetsAnnualInvestmentAllowance`, inside
 asset leaves nothing to pool (CAA 2001 s58(5)); its disposal is a
 `full-expensing` disposal (s59A).
 
+**CT600 schema version.** The return is built on the CT600 V3 (2026) RIM
+artefacts v1.994, which gov.uk's "Corporation Tax technical specifications
+for CT600 RIM artefacts" lists as current in the Local Test Service, the
+Third Party Validation Service and live. CT600 V3 (2027) v1.995 (version
+date 25 September 2026; adds `FortyPercentFirstYearAllowance`, boxes 696
+and 739) is listed as awaiting implementation into all three, HMRC's LTS
+feed offers only the v1.994 CT artefacts (LTS 8.4 of 25 November 2026 is
+the latest LTS), and HMRC will update the online service in April 2027
+("Changes and issues affecting the Corporation Tax online service"; each
+earlier version went live around 6 April). The package moves to v1.995
+when HMRC lists it as live; until then a 40% FYA claim belongs in box 725
+and the engine never makes one for a company (above).
+
 Pending legislation is not applied: Budget 2026 (main rate WDA 12% for
 periods beginning on or after 1 April 2027; the 40% main rate FYA raised to
 50% for expenditure from 1 January 2027, policy paper of 29 October 2026;

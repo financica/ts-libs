@@ -22,6 +22,9 @@
 - `scripts/stress-generator.ts`: short-life assets new and second-hand,
   nil pools, pools at, before and after their cut-off, and disposals of
   pools brought forward or made in the period.
+- README: the CT600 stays on RIM artefacts v1.994, the version the LTS,
+  TPVS and live service accept; v1.995 (CT600 V3 (2027)) awaits
+  implementation, expected with HMRC's April 2027 service update.
 - Loans to participators made from 6 April 2026 are filed at 33.75%, the
   rate HMRC's service and CT business rules (SA014.0, SA043.0, SA076.0)
   accept until 6 April 2027, as HMRC instructs; `S455Result.legalRate`
