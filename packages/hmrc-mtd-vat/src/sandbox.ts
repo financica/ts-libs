@@ -32,7 +32,7 @@ export interface TestOrganisation {
 	userFullName: string | undefined;
 	emailAddress: string | undefined;
 	organisationName: string | undefined;
-	/** Present when created with `submit-vat-returns`. */
+	/** Present when created with `mtd-vat` (or the legacy `submit-vat-returns`). */
 	vrn: string | undefined;
 	/** The whole response: other identifiers (CT UTR, CRN, EMPREF) by service. */
 	raw: Json;
@@ -99,11 +99,15 @@ export class HmrcSandboxClient {
 	}
 
 	/**
-	 * Creates a sandbox organisation test user. `submit-vat-returns` gives it a
-	 * VRN with MTD VAT enrolment. HMRC deletes test users not used for 3 months.
+	 * Creates a sandbox organisation test user. `mtd-vat` gives it a VRN with
+	 * the HMRC-MTD-VAT enrolment the VAT (MTD) API checks; `submit-vat-returns`
+	 * is the pre-MTD VAT online enrolment, whose VRN the VAT (MTD) API refuses
+	 * with 403 CLIENT_OR_AGENT_NOT_AUTHORISED (service keys from
+	 * `GET /create-test-user/services`). HMRC deletes test users not used for
+	 * 3 months.
 	 */
 	async createTestOrganisation(
-		serviceNames: readonly string[] = ["submit-vat-returns"],
+		serviceNames: readonly string[] = ["mtd-vat"],
 	): Promise<TestOrganisation> {
 		const { status, body } = await this.#call(
 			"POST",

@@ -154,7 +154,10 @@ issues without throwing, for showing them on a form.
 Also: `getLiabilities(vrn, { from, to })`, `getPayments(vrn, { from, to })`,
 `getPenalties(vrn)`, `getFinancialDetails(vrn, penaltyChargeReference)`,
 `getInformation(vrn)`. Every method takes `{ testScenario }` for HMRC's
-sandbox `Gov-Test-Scenario` simulations.
+sandbox `Gov-Test-Scenario` simulations. Obligations, liabilities and
+payments come back as `[]` when HMRC answers 404 `NOT_FOUND` ("no associated
+data is found"); in the sandbox that is any range outside a scenario's stub
+dates.
 
 ## Errors
 
@@ -173,16 +176,18 @@ Per the repository's [conventions](../../CONVENTIONS.md):
 ## Sandbox
 
 `HmrcSandboxClient` (application token from `clientCredentialsToken`) creates
-test organisations (`createTestOrganisation(["submit-vat-returns"])` gives a
-VRN and a Government Gateway user ID and password) and calls HMRC's Test Fraud
-Prevention Headers API (`validateFraudPreventionHeaders`,
-`getFraudPreventionFeedback("vat-mtd")` for the latest sandbox calls).
+test organisations (`createTestOrganisation(["mtd-vat"])`, the default, gives
+a VRN with the MTD VAT enrolment and a Government Gateway user ID and
+password) and calls HMRC's Test Fraud Prevention Headers API
+(`validateFraudPreventionHeaders`, `getFraudPreventionFeedback("vat-mtd")` for the latest sandbox calls).
 
 `bun scripts/sandbox-e2e.ts` runs the whole journey against the sandbox:
 subscriptions, a test organisation, the fraud headers through HMRC's
-validator, the OAuth grant (the sign-in walked headlessly, or by hand with
-`HMRC_MANUAL_SIGN_IN=1`), obligations, a submission read back, the optional
-endpoints, a refresh, and HMRC's header feedback. It reads `HMRC_CLIENT_ID`,
+validator, the OAuth grant (the sign-in walked headlessly by
+`scripts/sandbox-sign-in.ts`, or by hand with `HMRC_MANUAL_SIGN_IN=1`),
+obligations, a submission (its exact fraud headers checked by HMRC's
+validator) read back, the optional endpoints, a refresh, and HMRC's header
+feedback. The fraud headers carry this machine's real public IP. It reads `HMRC_CLIENT_ID`,
 `HMRC_CLIENT_SECRET` and `HMRC_REDIRECT_URI`, never prints secrets, and exits
 with 2 listing what to configure in the Developer Hub when the application
 lacks a subscription or the redirect URI. The application needs subscriptions

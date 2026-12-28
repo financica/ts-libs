@@ -185,6 +185,43 @@ describe("HmrcVatClient", () => {
 		);
 	});
 
+	it("reads HMRC's 404 NOT_FOUND on a list query as an empty list", async () => {
+		// What the sandbox answered for liabilities and payments over the last
+		// year (2026-12-28 run): no stub data in that range.
+		const notFound = {
+			status: 404,
+			body: {
+				code: "NOT_FOUND",
+				message: "The requested resource could not be found",
+			},
+		};
+		const { fetch } = scripted(notFound, notFound, notFound);
+		const range = { from: "2026-01-02", to: "2026-12-28" };
+		expect(await client(fetch).getLiabilities("123456789", range)).toEqual([]);
+		expect(await client(fetch).getPayments("123456789", range)).toEqual([]);
+		expect(await client(fetch).getObligations("123456789")).toEqual([]);
+	});
+
+	it("still refuses a 404 that is not NOT_FOUND, and a missing return", async () => {
+		const { fetch } = scripted(
+			{
+				status: 404,
+				body: { code: "MATCHING_RESOURCE_NOT_FOUND", message: "x" },
+			},
+			{ status: 404, body: { code: "NOT_FOUND", message: "x" } },
+		);
+		const range = { from: "2026-01-02", to: "2026-12-28" };
+		await expect(client(fetch).getLiabilities("123456789", range)).rejects.toThrow(
+			HmrcApiError,
+		);
+		await expect(
+			client(fetch).getReturn("123456789", "18A1"),
+		).rejects.toMatchObject({
+			status: 404,
+			code: "NOT_FOUND",
+		});
+	});
+
 	it("reads penalties and financial details, amounts in pence", async () => {
 		const { fetch } = scripted(
 			{ body: example("penalties", "example-2") },
@@ -300,7 +337,7 @@ describe("HmrcSandboxClient", () => {
 		expect(requests[0]).toMatchObject({
 			method: "POST",
 			url: "https://test-api.service.hmrc.gov.uk/create-test-user/organisations",
-			body: '{"serviceNames":["submit-vat-returns"]}',
+			body: '{"serviceNames":["mtd-vat"]}',
 		});
 	});
 

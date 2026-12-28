@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Fixes from an end-to-end run against HMRC's sandbox (2026-12-28).
+
+- `HmrcSandboxClient.createTestOrganisation` creates the user with `mtd-vat` by default. `submit-vat-returns` is the pre-MTD VAT online enrolment: the VAT (MTD) API refused its VRN with 403 `CLIENT_OR_AGENT_NOT_AUTHORISED`.
+- `getObligations`, `getLiabilities` and `getPayments` return `[]` when HMRC answers 404 `NOT_FOUND` ("no associated data is found") instead of throwing.
+- `scripts/sandbox-e2e.ts`: the headless sign-in (now `scripts/sandbox-sign-in.ts`, tested) follows the button-styled links of HMRC's `/oauth/start` and `/oauth/whatYouWillNeed` pages; the read-back compares box by box, not HMRC's key order; liabilities and payments are also read on the sandbox's stub dates; the fraud headers carry the machine's real public IP and timezone, and HMRC's validator checks the exact headers of the submit call.
+
 ## 0.1.0
 
 Initial release.

@@ -1,4 +1,4 @@
-import { HmrcError } from "./errors.js";
+import { HmrcApiError, HmrcError } from "./errors.js";
 import {
 	type AccessTokenSource,
 	ACCEPT_V1,
@@ -107,6 +107,27 @@ export class HmrcVatClient {
 		);
 	}
 
+	/**
+	 * A list query. HMRC answers 404 `NOT_FOUND` when "no associated data is
+	 * found" (VAT (MTD) 1.0, obligations, liabilities and payments), which is
+	 * an empty list, not a failure: the sandbox does it for any range outside
+	 * its stub dates, production for a range without charges or payments.
+	 */
+	async #list(vrn: string, path: string, call: CallOptions) {
+		try {
+			return await this.#call("GET", vrn, path, call);
+		} catch (error) {
+			if (
+				error instanceof HmrcApiError &&
+				error.status === 404 &&
+				error.code === "NOT_FOUND"
+			) {
+				return undefined;
+			}
+			throw error;
+		}
+	}
+
 	/** `GET /obligations`: the periods to file, with the `periodKey` to file them under. */
 	async getObligations(
 		vrn: string,
@@ -125,12 +146,9 @@ export class HmrcVatClient {
 		}
 		if (query.status) params.set("status", query.status);
 		const qs = params.toString();
-		const { status, body } = await this.#call(
-			"GET",
-			vrn,
-			`/obligations${qs ? `?${qs}` : ""}`,
-			call,
-		);
+		const found = await this.#list(vrn, `/obligations${qs ? `?${qs}` : ""}`, call);
+		if (!found) return [];
+		const { status, body } = found;
 		const read = new ShapeReader("obligations response", status, body);
 		return read
 			.array(read.record(body, "body")["obligations"], "obligations")
@@ -237,18 +255,15 @@ export class HmrcVatClient {
 		return new URLSearchParams({ from: range.from, to: range.to }).toString();
 	}
 
-	/** `GET /liabilities`: charges on the VAT account in a date range. */
+	/** `GET /liabilities`: charges on the VAT account in a date range (none: `[]`). */
 	async getLiabilities(
 		vrn: string,
 		range: DateRange,
 		call: CallOptions = {},
 	): Promise<VatLiability[]> {
-		const { status, body } = await this.#call(
-			"GET",
-			vrn,
-			`/liabilities?${this.#range(range)}`,
-			call,
-		);
+		const found = await this.#list(vrn, `/liabilities?${this.#range(range)}`, call);
+		if (!found) return [];
+		const { status, body } = found;
 		const read = new ShapeReader("liabilities response", status, body);
 		return read
 			.array(read.record(body, "body")["liabilities"], "liabilities")
@@ -273,18 +288,15 @@ export class HmrcVatClient {
 			});
 	}
 
-	/** `GET /payments`: payments HMRC received in a date range. */
+	/** `GET /payments`: payments HMRC received in a date range (none: `[]`). */
 	async getPayments(
 		vrn: string,
 		range: DateRange,
 		call: CallOptions = {},
 	): Promise<VatPayment[]> {
-		const { status, body } = await this.#call(
-			"GET",
-			vrn,
-			`/payments?${this.#range(range)}`,
-			call,
-		);
+		const found = await this.#list(vrn, `/payments?${this.#range(range)}`, call);
+		if (!found) return [];
+		const { status, body } = found;
 		const read = new ShapeReader("payments response", status, body);
 		return read
 			.array(read.record(body, "body")["payments"], "payments")

@@ -42,6 +42,7 @@ import {
 	type ServerFraudData,
 	validateWebAppViaServerHeaders,
 } from "../src/index.js";
+import { signInHeadless } from "./sandbox-sign-in.js";
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
 const required = (name: string) => {
@@ -100,20 +101,28 @@ const canValidateHeaders = await subscribed("Test Fraud Prevention Headers 1.0",
 
 // -- 2. Fraud prevention headers --------------------------------------------
 // The browser half as the collector would post it, and the server half as a
-// deployment behind one TLS-terminating edge would know it. Documentation
-// addresses (RFC 5737): HMRC's validator may warn that they are not real.
+// deployment behind one TLS-terminating edge would know it. This machine is
+// both the client and the vendor: its real public IP (as an outside service
+// sees it) stands in for both ends, and its timezone for the browser's.
+const publicIp = (await (await fetch("https://api.ipify.org")).text()).trim();
+if (!/^[\d.]+$|^[\da-f:]+$/i.test(publicIp)) {
+	throw new Error(`Could not read this machine's public IP: ${publicIp}`);
+}
+const offset = -new Date().getTimezoneOffset();
+const pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, "0");
 const browser: BrowserFraudData = {
 	jsUserAgent:
-		"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
-	deviceId: "5f1b6a3e-2c1d-4e7a-9b8c-0d1e2f3a4b5c",
+		"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+	deviceId: crypto.randomUUID(),
 	screens: [{ width: 1920, height: 1080, scalingFactor: 1, colourDepth: 24 }],
 	windowSize: { width: 1680, height: 945 },
-	timezone: "UTC+00:00",
+	timezone: `UTC${offset < 0 ? "-" : "+"}${pad(offset / 60)}:${pad(offset % 60)}`,
 };
+const clientPublicPort = 49_152 + Math.floor(Math.random() * 16_384);
 const server = (): ServerFraudData => ({
-	clientPublicIp: "198.51.100.23",
+	clientPublicIp: publicIp,
 	clientPublicIpTimestamp: new Date(),
-	clientPublicPort: 52_413,
+	clientPublicPort,
 	userIds: { "financica-sandbox": "e2e-script" },
 	multiFactor: [
 		{
@@ -123,30 +132,43 @@ const server = (): ServerFraudData => ({
 				"c1a9e0b6f3d24f8a9e6b7c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f",
 		},
 	],
-	vendorForwarded: [{ by: "203.0.113.10", for: "198.51.100.23" }],
+	vendorForwarded: [{ by: publicIp, for: publicIp }],
 	vendorLicenseIds: {
 		"financica-sandbox":
 			"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
 	},
 	vendorProductName: "Financica",
-	vendorPublicIp: "203.0.113.10",
+	vendorPublicIp: publicIp,
 	vendorVersion: {
 		"financica-web": "0.0.0-sandbox",
 		"@financica/hmrc-mtd-vat": "0.1.0",
 	},
 });
-const fraudHeaders = () => buildWebAppViaServerHeaders(browser, server());
+/** The headers of the latest VAT call, to have HMRC check exactly those. */
+let lastSent: Record<string, string> = {};
+const fraudHeaders = () => {
+	lastSent = buildWebAppViaServerHeaders(browser, server());
+	return lastSent;
+};
+const checkWithHmrc = async (headers: Record<string, string>) => {
+	if (!canValidateHeaders) return;
+	const verdict = await sandbox.validateFraudPreventionHeaders(headers);
+	console.log("HMRC validator:", verdict.code, "spec", verdict.specVersion);
+	console.log(`  ${verdict.message}`);
+	for (const [kind, list] of [
+		["error", verdict.errors],
+		["warning", verdict.warnings],
+	] as const) {
+		for (const f of list) {
+			console.log(`  ${kind} ${f.code}: ${f.message} [${f.headers.join(", ")}]`);
+		}
+	}
+};
 
 step("Fraud prevention headers");
 const local = validateWebAppViaServerHeaders(fraudHeaders());
 console.log("local validator:", local.length === 0 ? "no issues" : local);
-if (canValidateHeaders) {
-	const verdict = await sandbox.validateFraudPreventionHeaders(fraudHeaders());
-	console.log("HMRC validator:", verdict.code, "spec", verdict.specVersion);
-	for (const f of [...verdict.errors, ...verdict.warnings]) {
-		console.log(`  ${f.code}: ${f.message} [${f.headers.join(", ")}]`);
-	}
-}
+await checkWithHmrc(lastSent);
 
 // -- 3. Test organisation ----------------------------------------------------
 step("Test organisation");
@@ -159,7 +181,7 @@ if (env("HMRC_TEST_USER_ID") && env("HMRC_TEST_PASSWORD") && env("HMRC_TEST_VRN"
 	};
 	console.log("reusing test organisation, VRN", user.vrn);
 } else if (canCreateUsers) {
-	const created = await sandbox.createTestOrganisation(["submit-vat-returns"]);
+	const created = await sandbox.createTestOrganisation(["mtd-vat"]);
 	if (!created.vrn) throw new Error("HMRC created the organisation without a VRN");
 	user = { userId: created.userId, password: created.password, vrn: created.vrn };
 	console.log(
@@ -212,102 +234,6 @@ const authorizeUrl = buildAuthorizeUrl({
 	environment: "sandbox",
 });
 
-/**
- * Walks HMRC's sandbox sign-in with plain HTTP: follows redirects, keeps
- * cookies, submits each page's form (filling the Government Gateway user ID
- * and password where asked), and stops at the redirect to `redirectUri`.
- * Best effort: HMRC may change the journey without notice; then sign in by
- * hand and pass HMRC_CALLBACK_URL.
- */
-const headlessSignIn = async (start: string): Promise<string> => {
-	const cookies = new Map<string, string>();
-	const remember = (response: Response) => {
-		for (const line of response.headers.getSetCookie()) {
-			const [pair = ""] = line.split(";");
-			const eq = pair.indexOf("=");
-			if (eq > 0)
-				cookies.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
-		}
-	};
-	const cookieHeader = () => [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
-	let url = start;
-	let method: "GET" | "POST" = "GET";
-	let body: string | undefined;
-	for (let hop = 0; hop < 25; hop++) {
-		if (url.startsWith(redirectUri)) return url;
-		// oxlint-disable-next-line eslint/no-await-in-loop -- each step depends on the previous redirect
-		const response = await fetch(url, {
-			method,
-			redirect: "manual",
-			headers: {
-				Cookie: cookieHeader(),
-				...(body
-					? { "Content-Type": "application/x-www-form-urlencoded" }
-					: {}),
-			},
-			...(body ? { body } : {}),
-		});
-		remember(response);
-		const location = response.headers.get("location");
-		console.log(`  ${method} ${new URL(url).pathname} -> ${response.status}`);
-		if (location) {
-			url = new URL(location, url).toString();
-			method = "GET";
-			body = undefined;
-			continue;
-		}
-		// oxlint-disable-next-line eslint/no-await-in-loop -- each step depends on the previous page
-		const html = await response.text();
-		const forms = [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)].map(
-			(m) => ({
-				attrs: m[1] ?? "",
-				inner: m[2] ?? "",
-			}),
-		);
-		const form =
-			forms.find((f) => /type="password"/i.test(f.inner)) ??
-			forms.find(
-				(f) =>
-					/method="post"/i.test(f.attrs) &&
-					!/sign-?out|language/i.test(f.attrs),
-			);
-		if (!form) {
-			throw new Error(
-				`No form to continue with at ${new URL(url).pathname} (status ${response.status})`,
-			);
-		}
-		const fields = new URLSearchParams();
-		for (const input of form.inner.matchAll(/<(?:input|button)\b[^>]*>/gi)) {
-			const tag = input[0];
-			const name = /\bname="([^"]*)"/i.exec(tag)?.[1];
-			if (!name) continue;
-			const type = /\btype="([^"]*)"/i.exec(tag)?.[1]?.toLowerCase() ?? "text";
-			if (type === "radio" || type === "checkbox") {
-				if (/\bchecked\b/i.test(tag) && !fields.has(name)) {
-					fields.set(name, /\bvalue="([^"]*)"/i.exec(tag)?.[1] ?? "on");
-				}
-				continue;
-			}
-			if (type === "password") {
-				fields.set(name, user.password);
-			} else if (/user.?id|username/i.test(name)) {
-				fields.set(name, user.userId);
-			} else if (!fields.has(name)) {
-				fields.set(
-					name,
-					/\bvalue="([^"]*)"/i.exec(tag)?.[1]?.replace(/&amp;/g, "&") ?? "",
-				);
-			}
-		}
-		const action =
-			/\baction="([^"]*)"/i.exec(form.attrs)?.[1]?.replace(/&amp;/g, "&") ?? url;
-		url = new URL(action, url).toString();
-		method = "POST";
-		body = fields.toString();
-	}
-	throw new Error("The sign-in journey did not reach the redirect URI in 25 steps");
-};
-
 const askForCallback = async (): Promise<string> => {
 	console.log(
 		`Sign in as user ID ${user.userId} (password from the test user) at:\n${authorizeUrl}\nthen paste the URL HMRC redirected to:`,
@@ -328,7 +254,12 @@ if (env("HMRC_MANUAL_SIGN_IN")) {
 	callbackUrl = await askForCallback();
 } else {
 	try {
-		callbackUrl = await headlessSignIn(authorizeUrl);
+		callbackUrl = await signInHeadless(
+			authorizeUrl,
+			redirectUri,
+			user,
+			console.log,
+		);
 		console.log("headless sign-in reached the redirect URI");
 	} catch (error) {
 		console.log(
@@ -387,17 +318,50 @@ const draft = buildVatReturn({
 const receipt = await vat.submitReturn(user.vrn, { ...draft, finalised: true });
 console.log(receipt);
 
+step("HMRC validator on the submit call's headers");
+await checkWithHmrc(lastSent);
+
 step("Read the return back");
 const stored = await vat.getReturn(user.vrn, obligation.periodKey);
-const same = JSON.stringify(stored) === JSON.stringify(draft);
+// Field by field: HMRC answers the boxes in its own order.
+const same = (Object.keys(draft) as (keyof typeof draft)[]).every(
+	(key) => stored[key] === draft[key],
+);
 console.log(same ? "matches what was sent" : { sent: draft, stored });
 
 step("Optional endpoints");
 const today = new Date().toISOString().slice(0, 10);
 const yearAgo = new Date(Date.now() - 360 * 86_400_000).toISOString().slice(0, 10);
+// Over a real range the sandbox holds no liabilities or payments (404
+// NOT_FOUND); its stubs answer on the dates its Gov-Test-Scenario values name
+// (VAT (MTD) 1.0, "Retrieve VAT liabilities" and "Retrieve VAT payments").
 const optional: [string, () => Promise<unknown>][] = [
-	["liabilities", () => vat.getLiabilities(user.vrn, { from: yearAgo, to: today })],
-	["payments", () => vat.getPayments(user.vrn, { from: yearAgo, to: today })],
+	[
+		"liabilities (last year)",
+		() => vat.getLiabilities(user.vrn, { from: yearAgo, to: today }),
+	],
+	[
+		"liabilities (MULTIPLE_LIABILITIES)",
+		() =>
+			vat.getLiabilities(
+				user.vrn,
+				{ from: "2017-04-05", to: "2017-12-21" },
+				{ testScenario: "MULTIPLE_LIABILITIES" },
+			),
+	],
+	[
+		"payments (last year)",
+		() => vat.getPayments(user.vrn, { from: yearAgo, to: today }),
+	],
+	[
+		"payments (MULTIPLE_PAYMENTS)",
+		() =>
+			vat.getPayments(
+				user.vrn,
+				{ from: "2017-02-27", to: "2017-12-21" },
+				{ testScenario: "MULTIPLE_PAYMENTS" },
+			),
+	],
 	["information", () => vat.getInformation(user.vrn)],
 	["penalties", () => vat.getPenalties(user.vrn)],
 ];
@@ -424,7 +388,9 @@ if (tokens.refreshToken) {
 }
 
 if (canValidateHeaders) {
-	step("HMRC feedback on this run's VAT calls");
+	// HMRC's feedback lags about a minute: it may still list the previous
+	// run's calls (another VRN) rather than this one's.
+	step("HMRC feedback on the latest VAT calls it has recorded");
 	for (const request of await sandbox.getFraudPreventionFeedback("vat-mtd")) {
 		console.log(`${request.method} ${request.path}: ${request.code}`);
 		for (const h of request.headers.filter(
