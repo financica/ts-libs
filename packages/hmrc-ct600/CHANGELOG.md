@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Short-life assets get the AIA and full expensing like other main rate
   plant (CAA 2001 s58(4A), s58(5), s83-s86; CA23610-CA23660); they had

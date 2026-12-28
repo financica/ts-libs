@@ -87,7 +87,7 @@
     },
     "packages/hmrc-ct600": {
       "name": "@financica/hmrc-ct600",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "packages/hmrc-mtd-vat": {
       "name": "@financica/hmrc-mtd-vat",
