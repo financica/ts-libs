@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 Fixes from an end-to-end run against HMRC's sandbox (2026-12-28).
 

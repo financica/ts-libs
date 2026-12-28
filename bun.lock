@@ -91,7 +91,7 @@
     },
     "packages/hmrc-mtd-vat": {
       "name": "@financica/hmrc-mtd-vat",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "packages/iso4217": {
       "name": "@financica/iso4217",
@@ -197,7 +197,7 @@
     },
     "packages/uk-accounts": {
       "name": "@financica/uk-accounts",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "fast-xml-parser": "^5.12.2",
       },

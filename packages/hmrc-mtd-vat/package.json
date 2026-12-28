@@ -1,6 +1,6 @@
 {
 	"name": "@financica/hmrc-mtd-vat",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Zero-dependency client for HMRC's VAT (MTD) API: OAuth, obligations, the nine-box return checked before it is sent, liabilities, payments, penalties, and the fraud prevention headers for web apps, with a browser collector.",
 	"keywords": [
 		"fraud-prevention-headers",

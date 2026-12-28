@@ -1,6 +1,6 @@
 {
 	"name": "@financica/uk-accounts",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "UK statutory annual accounts (FRS 105 micro-entity, FRS 102 Section 1A small, dormant) as inline XBRL on the FRC taxonomy, for Companies House and the CT600 accounts attachment.",
 	"keywords": [
 		"accounts",
