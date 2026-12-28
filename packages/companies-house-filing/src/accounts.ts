@@ -163,7 +163,7 @@ export const buildAccountsFormSubmission = (input: AccountsSubmission): string =
 		`<DateSigned>${input.dateSigned}</DateSigned>` +
 		`<Form/>` +
 		`<Document>` +
-		`<Data>${Buffer.from(bytes).toString("base64")}</Data>` +
+		`<Data>${base64(bytes)}</Data>` +
 		textElement("Filename", filename) +
 		`<ContentType>application/xml</ContentType>` +
 		`<Category>ACCOUNTS</Category>` +
@@ -175,3 +175,11 @@ export const buildAccountsFormSubmission = (input: AccountsSubmission): string =
 /** The complete GovTalk message submitting accounts (`<Class>Accounts</Class>`). */
 export const buildAccountsSubmission = (input: AccountsSubmission): string =>
 	buildEnvelope("Accounts", input, buildAccountsFormSubmission(input));
+
+/** Base64 without Node's Buffer, so the package also runs in browsers. */
+function base64(bytes: Uint8Array): string {
+	let binary = "";
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(binary);
+}

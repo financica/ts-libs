@@ -102,8 +102,13 @@ const chargeAndAllowance = (
 ): string =>
 	el(name, money("BalancingCharges", charge), money("CapitalAllowances", allowance));
 
+/** Base64 of the UTF-8 bytes, without Node's Buffer so the package also runs in browsers. */
 function base64(source: string): string {
-	return Buffer.from(source, "utf8").toString("base64");
+	const bytes = new TextEncoder().encode(source);
+	let binary = "";
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(binary);
 }
 
 export function buildCt600IRenvelope(input: Ct600ReturnInput): string {
