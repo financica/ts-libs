@@ -7,6 +7,14 @@
   accept until 6 April 2027, as HMRC instructs; `S455Result.legalRate`
   carries the figures at 35.75% for the amendment. Found by the LTS stress
   run: such returns were rejected with rule 9466.
+- The 40% main rate first-year allowance (CAA 2001 s45U, FA 2026 s29,
+  from 1 January 2026) is documented and tested as never the better claim
+  for a company's own plant: full expensing gives 100% on the same
+  expenditure (CA23195A). The `leased-asset` refusal for plant from that
+  date now cites s45U and s46(4B), which may give lessors the 40%.
+  `MAIN_RATE_FYA_FROM` is exported. README: the 50% rate announced at
+  Budget 2026 is the main rate FYA's, not enacted; the 50% special rate
+  allowance is law.
 - `scripts/lts-stress.ts`: a seeded property-style run of the engine, the
   CT600 and the computations against HMRC's Local Test Service.
 - `scripts/arelle-ct-comp-2024.sh`: Arelle validation of computations

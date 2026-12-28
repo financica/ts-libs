@@ -1,6 +1,10 @@
 export { computeCorporationTax, OUT_OF_SCOPE_CITATIONS } from "./compute.js";
 export { aiaLimit, AIA_BANDS } from "./aia.js";
-export { mainRateBasisPoints, yearFraction } from "./capital-allowances.js";
+export {
+	MAIN_RATE_FYA_FROM,
+	mainRateBasisPoints,
+	yearFraction,
+} from "./capital-allowances.js";
 export {
 	FINANCIAL_YEAR_RATES,
 	taxByFinancialYear,

@@ -8,10 +8,11 @@
  * 1 April 2015 with no end date, while CT2024 is accepted only for accounting
  * periods ending on or before 31 March 2026. A computation on an older
  * taxonomy for a later period is rejected (CT online validation rule 3320,
- * "Out of date taxonomy - Computations", CT online valid rules v1.17a). Full
- * expensing and the 50% special rate first-year allowance only have concepts
- * from CT2025 on. So 2025 is the one version that serves every period the
- * engine computes.
+ * "Out of date taxonomy - Computations", CT online valid rules v1.17a). So
+ * 2025 is the one version that serves every period the engine computes. (The
+ * full expensing and 50% special rate allowance concepts this package tags
+ * exist in CT2024 too; neither version has a concept for the 40% main rate
+ * first-year allowance of CAA 2001 s45U, which the engine never claims.)
  *
  * HMRC publishes no download link for CT2025: its Software Developers Support
  * Team sends `CT2025-v1.0.0.zip` to registered developers (see README).

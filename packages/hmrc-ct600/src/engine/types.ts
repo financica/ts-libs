@@ -112,8 +112,10 @@ export interface AssetAddition {
 	/**
 	 * True when the asset is provided for leasing. Full expensing and the 50%
 	 * special rate allowance exclude plant for leasing (CAA 2001 s46(2)
-	 * general exclusion 6, s45S(4)); the engine refuses such additions rather
-	 * than decide the background plant and machinery exception.
+	 * general exclusion 6) unless it is background plant (s46(4A)); from
+	 * 1 January 2026 main rate plant leased for use within the UK charge to
+	 * tax gets the 40% allowance instead (s45U, s46(4B); CA23195B). The engine
+	 * refuses such additions rather than decide either test.
 	 */
 	forLeasing?: boolean | null | undefined;
 	/** Elect short-life asset treatment (CAA 2001 s83): a single asset pool. */

@@ -101,7 +101,7 @@ amount) throws `Ct600InputError`.
 | Marginal relief        | F x (U - A) x N/A per financial year part; limits divided by 1 + associated companies and reduced by days (365, or 366 for a 366-day period; days in the financial year when the limits change); box 335 split half-up                                                                                                          | CTA 2010 s18B, s18D, s18E, s18L; CTM03925-CTM03958; CT600 Appendix B (MRR validation) v9.0a; rules 9198, 9204               |
 | Adjustments            | Typed add-backs (depreciation, amortisation, loss on disposal, client entertaining, fines and penalties, political donations, charitable donations, capital expenditure expensed, non-trade expenses) and deductions (profit on disposal, non-taxable income, interest receivable, property income)                             | CTA 2009 s53, s54, s1298; BIM35030, BIM42515, BIM45020, BIM47405                                                            |
 | AIA                    | GBP 1m, apportioned daily (D = 366 for a 366-day period) or monthly for whole calendar months, the higher; rounded up to the pound; allocated to the expenditure that would otherwise get least relief                                                                                                                          | CAA 2001 s38A, s38B, s51A; CA23085; CT600 Appendix C v4.2a                                                                  |
-| First-year allowances  | Full expensing 100% and special rate 50% (new and unused, from 1 April 2023, not cars, not leasing); the unrelieved 50% pooled next period; disposals: relevant proportion of disposal value as a balancing charge; zero-emission car 100% FYA to 31 March 2027                                                                 | CAA 2001 s45S, s45D, s46, s52A, s59A, s59B; FA 2026 s30; CA23174AB-AE, CA23230                                              |
+| First-year allowances  | Full expensing 100% and special rate 50% (new and unused, from 1 April 2023, not cars, not leasing); the unrelieved 50% pooled next period; disposals: relevant proportion of disposal value as a balancing charge; zero-emission car 100% FYA to 31 March 2027; the 40% main rate FYA is never claimed (below)                 | CAA 2001 s45S, s45D, s45U, s46, s52A, s59A, s59B; FA 2026 s29, s30; CA23174AB-AE, CA23195A, CA23230                         |
 | Pools                  | Main rate 18%, 14% for periods beginning on or after 1 April 2026, hybrid rate rounded up to 2 decimal places for a straddling period; special rate 6%; short periods by days / 365; small pools GBP 1,000; balancing charges; short-life asset pools                                                                           | CAA 2001 s56, s56A, s104D, s104AA, s83-s86; FA 2026 s28; CA23220-CA23230                                                    |
 | Losses                 | s45 (pre-April 2017, trade profits), s45A (post-April 2017, total profits, claim leaving room for donations), s37(3)(a) current year, s37(3)(b) 12-month carry-back (amount reported for the earlier return), later loss carried back (boxes 275, 280); deductions allowance GBP 5m, reduced for short periods, 50% restriction | CTA 2010 s37, s45, s45A, s189, s269ZB, s269ZD, s269ZW; CTM04505-CTM04550, CTM05010, CTM05130, CTM05260                      |
 | Non-trading income     | Interest (box 170), UK property business profit (box 190), qualifying charitable donations (box 305)                                                                                                                                                                                                                            | CTA 2009 s299, s209; CTA 2010 s189                                                                                          |
@@ -125,7 +125,7 @@ The engine refuses, with a `RefusalCode` and the legislation it would need:
 - ring fence trades, bank levy and surcharge, residential property developer tax, tonnage tax, Northern Ireland rate;
 - loan relationships beyond simple interest receivable (no non-trade deficits), intangible fixed assets beyond a straight amortisation add-back, chargeable gains;
 - UK property business losses, trades that ceased in the period, non-UK resident companies;
-- structures and buildings allowance and any capital allowance other than those above; plant for leasing; cars without a CO2 figure;
+- structures and buildings allowance and any capital allowance other than those above; plant for leasing (excluded from full expensing and the 50% allowance, and from 1 January 2026 possibly within the 40% FYA, depending on the lessees' use: CAA 2001 s46(4A), s45U, s46(4B); CA23195B); cars without a CO2 figure;
 - accounting periods longer than 12 months (use `computePeriodOfAccount`), periods ending before 1 April 2023, periods reaching a financial year whose charge is not enacted (FY2028 on);
 - the loss restriction when it bites on both the trade and total profits streams, or alongside qualifying donations;
 - loans to participators when replacement arrangements exist (s464ZA(3));
@@ -142,9 +142,30 @@ when it is absent), the CT600A and box 480 carry the tax at 33.75% and
 `loansToParticipators.legalRate` holds the figures at the rate in law, for
 the amendment and for paying what is actually due.
 
-Pending legislation is not applied: Budget 2026 (main rate WDA 12% from
-1 April 2027, 50% FYA from 1 January 2027, FY2028 rates) was not enacted at
-the time of writing.
+**The 40% main rate first-year allowance.** CAA 2001 s45U (inserted by
+FA 2026 s29) gives 40% on main rate plant and machinery bought unused from
+1 January 2026, cars excluded (CA23195A). Its conditions are full
+expensing's (s45S) without the company condition and with the leasing
+exclusion lifted for plant leased for use within the UK charge to tax
+(s46(4B); CA23195B): it was made for unincorporated businesses and lessors
+(policy paper "Capital allowances: new first-year allowance and reducing
+main rate writing down allowances", 26 November 2025). For a company's own
+plant every pound that qualifies for 40% qualifies for full expensing at
+100%, so the engine claims full expensing; a company that prefers 40% (to
+keep its disposals under the normal pool rules, CA23195F, rather than s59A)
+is making an election the engine does not make for it. Plant for leasing is
+refused. HMRC's service reports the allowance in boxes 725 / 750 and 760
+until April 2027 ("Changes and issues affecting the Corporation Tax online
+service"); RIM artefacts v1.995 add boxes 696 and 739
+(`FortyPercentFirstYearAllowance`). The ct-comp taxonomy (CT2024, CT2025)
+has no concept for it.
+
+Pending legislation is not applied: Budget 2026 (main rate WDA 12% for
+periods beginning on or after 1 April 2027; the 40% main rate FYA raised to
+50% for expenditure from 1 January 2027, policy paper of 29 October 2026;
+FY2028 rates) is for Finance Bill 2026-27 and was not enacted at the time of
+writing (December 2026). Neither change touches the 50% special rate
+allowance of s45S, which is law and applied.
 
 ## Validation
 

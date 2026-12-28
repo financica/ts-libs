@@ -10,6 +10,7 @@ import {
 	mainRateBasisPoints,
 } from "../src/index.js";
 import type {
+	AssetAddition,
 	CapitalAllowancesInput,
 	Period,
 	Refusal,
@@ -311,6 +312,72 @@ describe("full expensing and the 50% special rate allowance", () => {
 			gbp(3_000_000),
 		);
 		expect(two.specialRatePool.disposals).toBe(gbp(7_000_000));
+	});
+});
+
+const van = (over: Partial<AssetAddition> = {}): AssetAddition => ({
+	id: "vans",
+	kind: "plant-and-machinery",
+	date: "2026-03-01",
+	cost: gbp(2_000_000),
+	newAndUnused: true,
+	...over,
+});
+
+describe("the 40% main rate first-year allowance (CAA 2001 s45U; FA 2026 s29)", () => {
+	const period = { start: "2026-01-01", end: "2026-12-31" };
+
+	it("CA23195D example 1: Green and Gold Van Leasing Ltd's GBP 2m of vans for UK leasing (FYA GBP 800k) is refused, citing s45U", () => {
+		const { result, refusals } = run(period, {
+			annualInvestmentAllowanceAllocated: 0,
+			additions: [van({ forLeasing: true })],
+		});
+		expect(refusals).toHaveLength(1);
+		expect(refusals[0]?.code).toBe("leased-asset");
+		expect(refusals[0]?.citation).toContain("s45U");
+		expect(refusals[0]?.citation).toContain("CA23195B");
+		expect(result.totalAllowances).toBe(0);
+	});
+
+	it("leasing before 1 January 2026 cites only the full expensing exclusion", () => {
+		const { refusals } = run(
+			{ start: "2025-01-01", end: "2025-12-31" },
+			{ additions: [van({ date: "2025-12-31", forLeasing: true })] },
+		);
+		expect(refusals[0]?.code).toBe("leased-asset");
+		expect(refusals[0]?.citation).not.toContain("s45U");
+	});
+
+	it("the same vans kept for the company's own trade get full expensing at 100%, not 40% (s45S, CA23195A)", () => {
+		const { result, refusals } = run(period, {
+			annualInvestmentAllowanceAllocated: 0,
+			additions: [van()],
+		});
+		expect(refusals).toEqual([]);
+		expect(result.fullExpensing).toBe(gbp(2_000_000));
+		expect(result.allocations[0]?.firstYearAllowanceKind).toBe("full-expensing");
+		expect(result.mainPool.additions).toBe(0);
+		expect(result.totalAllowances).toBe(gbp(2_000_000));
+	});
+
+	it("second-hand plant and new cars get neither allowance (s45U(c), s46(2) general exclusion 3)", () => {
+		const { result } = run(period, {
+			annualInvestmentAllowanceAllocated: 0,
+			additions: [
+				van({ id: "used", newAndUnused: false }),
+				{
+					id: "car",
+					kind: "car",
+					date: "2026-03-01",
+					cost: gbp(30_000),
+					newAndUnused: true,
+					co2GramsPerKm: 40,
+				},
+			],
+		});
+		expect(result.fullExpensing).toBe(0);
+		expect(result.allocations.map((a) => a.firstYearAllowance)).toEqual([0, 0]);
+		expect(result.mainPool.additions).toBe(gbp(2_030_000));
 	});
 });
 

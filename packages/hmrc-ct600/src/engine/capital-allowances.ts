@@ -26,6 +26,20 @@ import type {
 
 /** Expenditure incurred on or after this date can get full expensing or the 50% allowance (CAA 2001 s45S(1)(a)). */
 export const FULL_EXPENSING_FROM = "2023-04-01";
+/**
+ * Expenditure incurred on or after this date can get the 40% first-year
+ * allowance for main rate plant and machinery (CAA 2001 s45U, s52(3) as
+ * inserted by FA 2026 s29; CA23195A). Its conditions are those of full
+ * expensing (s45S: unused and not second-hand, not special rate, no general
+ * exclusion in s46, so no cars) without the company condition, and with the
+ * leasing exclusion lifted for plant leased for use within the UK charge to
+ * tax (s46(4B); CA23195B). A company's expenditure that qualifies for the 40%
+ * allowance therefore also qualifies for full expensing at 100%, unless it is
+ * for leasing: the engine claims full expensing, and refuses plant for leasing.
+ * Budget 2026 announced 50% for expenditure from 1 January 2027 (policy paper
+ * of 29 October 2026, Finance Bill 2026-27); not enacted, so not modelled.
+ */
+export const MAIN_RATE_FYA_FROM = "2026-01-01";
 /** Last day of the 100% FYA for new zero-emission cars, for companies (CAA 2001 s45D(1B) as amended by FA 2026 s30; CA23153). */
 export const ZERO_EMISSION_CAR_FYA_UNTIL = "2027-03-31";
 /** A car above this many grams of CO2 per km goes to the special rate pool (CAA 2001 s104AA(4) as amended by FA 2021 s37). */
@@ -111,9 +125,18 @@ type Treatment =
 function classify(a: AssetAddition, refusals: Refusal[]): Treatment | undefined {
 	const fyaDate = a.date >= FULL_EXPENSING_FROM;
 	if (a.forLeasing) {
+		// Plant for leasing is excluded from full expensing and the 50%
+		// allowance (s46(2) general exclusion 6, subject to the background
+		// plant exception in s46(4A)); from 1 January 2026 it can get the 40%
+		// allowance when leased for use within the UK charge to tax (s45U,
+		// s46(4B)-(4G)), which turns on the lessees' use. The engine decides
+		// neither test.
 		refusals.push({
 			code: "leased-asset",
-			citation: "CAA 2001 s46(2) general exclusion 6, s46(4A); CA23174AC",
+			citation:
+				a.date >= MAIN_RATE_FYA_FROM
+					? "CAA 2001 s46(2) general exclusion 6, s46(4A), s45U, s46(4B); CA23174AC, CA23195B"
+					: "CAA 2001 s46(2) general exclusion 6, s46(4A); CA23174AC",
 			detail: { asset: a.id },
 		});
 		return undefined;
@@ -147,6 +170,8 @@ function classify(a: AssetAddition, refusals: Refusal[]): Treatment | undefined 
 	}
 	if (a.shortLifeAsset) return { pool: "single-asset" };
 	if (a.kind === "plant-and-machinery") {
+		// Full expensing (100%) over the 40% allowance whenever both are
+		// available (MAIN_RATE_FYA_FROM): the most relief in the period.
 		const fe = fyaDate && a.newAndUnused;
 		return {
 			pool: "main",
