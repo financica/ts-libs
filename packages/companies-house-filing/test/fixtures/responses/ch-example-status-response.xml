@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GovTalkMessage xsi:schemaLocation="http://www.govtalk.gov.uk/CM/envelope http://xmlgw.companieshouse.gov.uk/v2-1/schema/Egov_ch-v2-0.xsd" xmlns="http://www.govtalk.gov.uk/CM/envelope" xmlns:dsig="http://www.w3.org/2000/09/xmldsig#" xmlns:gt="http://www.govtalk.gov.uk/schemas/govtalk/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" >
+  <EnvelopeVersion>1.0</EnvelopeVersion>
+  <Header>
+    <MessageDetails>
+      <Class>GetSubmissionStatus</Class>
+      <Qualifier>response</Qualifier>
+      <TransactionID>1</TransactionID>
+      <GatewayTimestamp>2011-02-10T11:46:15-00:00</GatewayTimestamp>
+    </MessageDetails>
+    <SenderDetails>
+      <IDAuthentication>
+        <SenderID>SomeID</SenderID>
+        <Authentication>
+          <Method>CHMD5</Method>
+          <Value></Value>
+        </Authentication>
+      </IDAuthentication>
+      <EmailAddress>someone@somewhere.gov.uk</EmailAddress>
+    </SenderDetails>
+  </Header>
+  <GovTalkDetails>
+    <Keys/>
+  </GovTalkDetails>
+  <Body>
+<SubmissionStatus>
+  <Status>
+    <SubmissionNumber>ADEa17</SubmissionNumber>
+    <StatusCode>REJECT</StatusCode>
+    <CompanyNumber>SC987654</CompanyNumber>
+    <Rejections>
+      <Reject>
+        <RejectCode>3082</RejectCode>
+        <Description>Some reject text</Description>
+        <InstanceNumber>1</InstanceNumber>
+      </Reject>
+      <Reject>
+        <RejectCode>259</RejectCode>
+        <Description>Some reject text.</Description>
+        <InstanceNumber>2</InstanceNumber>
+      </Reject>
+    </Rejections>
+  </Status>
+</SubmissionStatus>
+  </Body>
+</GovTalkMessage>
+

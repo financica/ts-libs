@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Synthetic: shaped after TIS v5.3 section 2.1 (acknowledgement with GatewayTimestamp and ResponseEndPoint/PollInterval). No live acknowledgement has been captured yet. -->
+<GovTalkMessage xmlns="http://www.govtalk.gov.uk/schemas/govtalk/govtalkheader">
+  <EnvelopeVersion>1.0</EnvelopeVersion>
+  <Header>
+    <MessageDetails>
+      <Class>Accounts</Class>
+      <Qualifier>acknowledgement</Qualifier>
+      <TransactionID>1766916000000000</TransactionID>
+      <ResponseEndPoint PollInterval="300">https://xmlgw.companieshouse.gov.uk/v1-0/xmlgw/Gateway</ResponseEndPoint>
+      <GatewayTimestamp>2026-12-28T10:15:00-00:00</GatewayTimestamp>
+    </MessageDetails>
+    <SenderDetails>
+      <IDAuthentication>
+        <SenderID></SenderID>
+        <Authentication><Method>CHMD5</Method><Value></Value></Authentication>
+      </IDAuthentication>
+    </SenderDetails>
+  </Header>
+  <GovTalkDetails><Keys/></GovTalkDetails>
+  <Body></Body>
+</GovTalkMessage>

@@ -54,6 +54,13 @@
       "name": "@financica/coda",
       "version": "0.3.0",
     },
+    "packages/companies-house-filing": {
+      "name": "@financica/companies-house-filing",
+      "version": "0.1.0",
+      "dependencies": {
+        "fast-xml-parser": "^5.12.2",
+      },
+    },
     "packages/ecb-client": {
       "name": "@financica/ecb-client",
       "version": "0.3.0",
@@ -270,6 +277,8 @@
     "@financica/camt053": ["@financica/camt053@workspace:packages/camt053"],
 
     "@financica/coda": ["@financica/coda@workspace:packages/coda"],
+
+    "@financica/companies-house-filing": ["@financica/companies-house-filing@workspace:packages/companies-house-filing"],
 
     "@financica/ecb-client": ["@financica/ecb-client@workspace:packages/ecb-client"],
 

@@ -1,0 +1,67 @@
+{
+	"name": "@financica/companies-house-filing",
+	"version": "0.1.0",
+	"description": "Companies House XML Gateway client for software filing of annual accounts: GovTalk envelopes with presenter authentication, iXBRL FormSubmission, submission status polling and typed rejections.",
+	"keywords": [
+		"accounts",
+		"companies-house",
+		"govtalk",
+		"ixbrl",
+		"typescript",
+		"uk",
+		"xml-gateway"
+	],
+	"homepage": "https://github.com/financica/ts-libs/tree/main/packages/companies-house-filing#readme",
+	"bugs": "https://github.com/financica/ts-libs/issues",
+	"license": "MIT",
+	"author": "Financica",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/financica/ts-libs.git",
+		"directory": "packages/companies-house-filing"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!src/**/*.test.ts",
+		"!src/**/*.test.tsx",
+		"!src/**/__tests__/**",
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown",
+		"clean": "rm -rf dist",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "vitest run --root ../.. --project @financica/companies-house-filing",
+		"test:watch": "vitest --root ../.. --project @financica/companies-house-filing",
+		"test:coverage": "vitest --root ../.. --project @financica/companies-house-filing run --coverage",
+		"ci": "bun run lint && bun run format:check && bun run build && bun run typecheck && bun run test",
+		"prepack": "bun run build"
+	},
+	"dependencies": {
+		"fast-xml-parser": "^5.12.2"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}
