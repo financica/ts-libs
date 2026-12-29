@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0
+
+### Added
+
+- **`splitParticipantId`, `vatPrefixForCountry`, `hasVatPrefix`, `compactIdentifier`, `PARTICIPANT_ID_SCHEME`** (`@financica/peppol/identifiers`), and **`normalizeCompanyNumber`** (`./candidates`).
+- **`companyIdentifierPrefix`** on `CountryEInvoicingProfile`. Finland's is `0037`: a Y-tunnus, or a Finnish VAT number, is now tried as its OVT code `0216:0037…`.
+
+### Changed
+
+- **`companyNumberInVat` is `{ offset, suffix? }`** (it was `{ start, length }`; the length is `companyNumberLength`), and the VAT core must have exactly that shape: Norway's ends in `MVA`, Sweden's in `01`. Finland gains `{ offset: 0 }`.
+- **`companyNumberInVat`, `legacySchemes` and `companyIdentifierPrefix` are optional**, absent where they do not apply.
+- **`lookupPeppolReachability` asks the Directory once**, about a registered answer, and returns `name` and `countryCode` on the result instead of on each probe.
+- **`prefixVatNumber` adds the country's prefix unless a registered one is there**, rather than whenever the value starts with a digit: a bare Austrian core (`U12345678`) or Spanish one (`A12345678`) now gets `AT` / `ES`.
+
 ## 0.14.0
 
 ### Added

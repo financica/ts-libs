@@ -34,7 +34,12 @@ export {
 } from "./document-types";
 export { type PeppolDirectoryEntry, lookupPeppolDirectory } from "./directory-lookup";
 export {
+	compactIdentifier,
 	countryFromVatNumber,
+	hasVatPrefix,
+	PARTICIPANT_ID_SCHEME,
+	splitParticipantId,
+	vatPrefixForCountry,
 	getPeppolParticipantScheme,
 	getVatParticipantScheme,
 	normalizeParticipantValue,
@@ -48,6 +53,7 @@ export { PEPPOL_COUNTRIES, type PeppolCountry } from "./schemes";
 export {
 	listPeppolLookupCandidates,
 	listPeppolParticipantCandidates,
+	normalizeCompanyNumber,
 	type PeppolParticipantCandidate,
 	prefixVatNumber,
 } from "./candidates";

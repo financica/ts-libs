@@ -13,6 +13,9 @@ describe("prefixVatNumber", () => {
 		["0123456749", "BE", "BE0123456749"],
 		["123456789", "GR", "EL123456789"],
 		["BE0123456749", "NL", "BE0123456749"],
+		// A leading letter is not a prefix: Austrian and Spanish cores.
+		["U12345678", "AT", "ATU12345678"],
+		["A12345678", "ES", "ESA12345678"],
 		// A GST number carries no prefix.
 		["51824753556", "AU", "51824753556"],
 		["0123456749", null, "0123456749"],
@@ -51,6 +54,7 @@ describe("listPeppolParticipantCandidates", () => {
 		["NO 932 122 995 MVA", null, ["0192:932122995"]],
 		["932122995MVA", "NO", ["0192:932122995"]],
 		["DK13585628", null, ["0184:13585628"]],
+		["FI12345678", null, ["0216:003712345678"]],
 		["NL123456789B01", null, ["9944:NL123456789B01"]],
 		["ATU12345678", null, ["9914:ATU12345678"]],
 		["123456789", "GR", ["9933:EL123456789"]],
@@ -152,6 +156,9 @@ describe("listPeppolLookupCandidates", () => {
 		["51824753556", "AU", ["0151:51824753556"]],
 		["9429041234563", "NZ", ["0088:9429041234563"]],
 		["003712345678", "FI", ["0216:003712345678"]],
+		// A Y-tunnus is the OVT code behind 0037.
+		["12345678", "FI", ["0216:003712345678"]],
+		["U12345678", "AT", ["9914:ATU12345678"]],
 		["12345678901", "IT", ["0211:IT12345678901"]],
 	])("reads %s in %s", (identifier, country, expected) => {
 		expect(ids(listPeppolLookupCandidates(identifier, country))).toEqual(expected);

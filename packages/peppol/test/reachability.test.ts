@@ -45,8 +45,8 @@ describe("lookupPeppolReachability", () => {
 			status: "registered",
 			participantId: "0208:0123456749",
 			legacy: false,
-			name: "Acme NV",
 		});
+		expect(reachability?.name).toBe("Acme NV");
 		expect(
 			reachability?.probes.map(({ participantId, status, legacy }) => ({
 				participantId,
@@ -61,7 +61,17 @@ describe("lookupPeppolReachability", () => {
 				legacy: true,
 			},
 		]);
-		// Only the registered participant is labelled from the directory.
+		// Only the answer is labelled from the directory.
+		expect(lookupPeppolDirectory).toHaveBeenCalledTimes(1);
+		expect(lookupPeppolDirectory).toHaveBeenCalledWith(
+			"iso6523-actorid-upis::0208:0123456749",
+			{},
+		);
+	});
+
+	it("labels only the answer when several ids are registered", async () => {
+		network({ "0208": "registered", "9925": "registered" });
+		await lookupPeppolReachability({ identifier: "0123456749", country: "BE" });
 		expect(lookupPeppolDirectory).toHaveBeenCalledTimes(1);
 	});
 

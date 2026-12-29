@@ -5,11 +5,10 @@ import {
 	classifyPeppolDocumentType,
 	type PeppolDocumentTypeKind,
 } from "./document-types";
-import { buildParticipantId } from "./identifiers";
+import { buildParticipantId, PARTICIPANT_ID_SCHEME } from "./identifiers";
 import { isRecord, toErrorMessage } from "./internal";
 
 /** The only participant identifier scheme in Peppol production use. */
-const PARTICIPANT_ID_SCHEME = "iso6523-actorid-upis";
 
 /**
  * OpenPeppol-operated SML DNS zones for participant discovery.

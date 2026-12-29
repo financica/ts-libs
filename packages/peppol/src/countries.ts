@@ -90,19 +90,26 @@ export interface CountryEInvoicingProfile {
 	companyNumberLength: number | null;
 	/**
 	 * Where the company number sits inside the VAT number's core (the VAT
-	 * number without its country prefix), or null when the VAT number does not
-	 * contain it. A Belgian VAT core is the enterprise number; a Swedish one is
-	 * the organisationsnummer followed by `01`; a French one is a two-digit key
-	 * followed by the SIREN.
+	 * number without its country prefix), when it does: from `offset`,
+	 * `companyNumberLength` digits, then `suffix`. A Belgian VAT core is the
+	 * enterprise number; a Swedish one is the organisationsnummer then `01`; a
+	 * Norwegian one the org.nr then `MVA`; a French one a two-digit key then the
+	 * SIREN. Absent when the VAT number does not contain the company number.
 	 */
-	companyNumberInVat: { start: number; length: number } | null;
+	companyNumberInVat?: { offset: number; suffix?: string };
+	/**
+	 * Characters the company scheme's value puts before the company number:
+	 * Finland's OVT code (`0216`) is `0037` then the Y-tunnus. Absent when the
+	 * value is the company number itself.
+	 */
+	companyIdentifierPrefix?: string;
 	/**
 	 * Schemes still looked up for this country's businesses but superseded for
 	 * addressing: a lookup probes them last and a sender registers none of
 	 * them. Belgium's `9925` (VAT) is voluntary; the enterprise number under
-	 * `0208` is the identifier Belgium mandates.
+	 * `0208` is the identifier Belgium mandates. Absent when there are none.
 	 */
-	legacySchemes: readonly string[];
+	legacySchemes?: readonly string[];
 }
 
 /**
@@ -122,7 +129,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // KBO/BCE enterprise number
-		companyNumberInVat: { start: 0, length: 10 },
+		companyNumberInVat: { offset: 0 },
 		legacySchemes: ["9925"],
 	},
 	NO: {
@@ -139,8 +146,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 9, // Enhetsregisteret org.nr
-		companyNumberInVat: { start: 0, length: 9 },
-		legacySchemes: [],
+		companyNumberInVat: { offset: 0, suffix: "MVA" },
 	},
 	DK: {
 		country: "DK",
@@ -153,8 +159,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 8, // CVR
-		companyNumberInVat: { start: 0, length: 8 },
-		legacySchemes: [],
+		companyNumberInVat: { offset: 0 },
 	},
 	FI: {
 		country: "FI",
@@ -169,8 +174,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 6,
 		companyNumberLength: 8, // Y-tunnus
-		companyNumberInVat: null,
-		legacySchemes: [],
+		companyNumberInVat: { offset: 0 }, // VAT core is the Y-tunnus
+		companyIdentifierPrefix: "0037", // OVT: 0037 + Y-tunnus
 	},
 	SE: {
 		country: "SE",
@@ -186,8 +191,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // Organisationsnummer
-		companyNumberInVat: { start: 0, length: 10 },
-		legacySchemes: [],
+		companyNumberInVat: { offset: 0, suffix: "01" },
 	},
 	NL: {
 		country: "NL",
@@ -200,8 +204,6 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 8, // KvK number
-		companyNumberInVat: null,
-		legacySchemes: [],
 	},
 	LU: {
 		country: "LU",
@@ -217,8 +219,6 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. 16
 		companyNumberLength: 11, // matricule: YYYY + legal form + serial + check digit
-		companyNumberInVat: null,
-		legacySchemes: [],
 	},
 	FR: {
 		country: "FR",
@@ -236,8 +236,7 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. L123-22
 		companyNumberLength: 9, // SIREN
-		companyNumberInVat: { start: 2, length: 9 },
-		legacySchemes: [],
+		companyNumberInVat: { offset: 2 },
 	},
 	DE: {
 		country: "DE",
@@ -253,8 +252,6 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 8, // § 14b Abs. 1 UStG (BEG IV)
 		companyNumberLength: null, // Handelsregister numbers vary by court
-		companyNumberInVat: null,
-		legacySchemes: [],
 	},
 	AU: {
 		country: "AU",
@@ -269,8 +266,6 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "GST",
 		archivalYears: 5, // ATO record keeping
 		companyNumberLength: 11, // ABN
-		companyNumberInVat: null,
-		legacySchemes: [],
 	},
 	NZ: {
 		country: "NZ",
@@ -286,8 +281,6 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "GST",
 		archivalYears: 7, // Inland Revenue record keeping
 		companyNumberLength: 13, // NZBN
-		companyNumberInVat: null,
-		legacySchemes: [],
 	},
 };
 
@@ -371,11 +364,15 @@ export const getPeppolIdentifierSchemes = (
 	};
 };
 
+const LEGACY_SCHEMES = new Set(
+	Object.values(EINVOICING_PROFILES).flatMap(
+		(profile) => profile.legacySchemes ?? [],
+	),
+);
+
 /**
  * Whether `scheme` is a legacy scheme for any profiled country (see
  * {@link CountryEInvoicingProfile.legacySchemes}).
  */
 export const isLegacyPeppolScheme = (scheme: string): boolean =>
-	Object.values(EINVOICING_PROFILES).some((profile) =>
-		profile.legacySchemes.includes(scheme.trim()),
-	);
+	LEGACY_SCHEMES.has(scheme.trim());

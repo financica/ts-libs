@@ -196,14 +196,6 @@ export const getPeppolParticipantScheme = (
 ): PeppolParticipantScheme | null => BY_SCHEME.get((scheme ?? "").trim()) ?? null;
 
 /**
- * Normalize a participant identifier *value* for its scheme.
- *
- * Always removes whitespace and characters outside POLICY 1's repertoire. Then
- * removes `-` `.` `_` `~` only when the scheme's registered structure has none,
- * so `0208:0762.747.721` becomes `0208:0762747721` while the German Leitweg-ID
- * `0204:991-07335-68` and every uncatalogued scheme survive intact.
- */
-/**
  * VAT registration prefixes that differ from the ISO 3166-1 alpha-2 country
  * code, so a VAT number's leading two letters still resolve to the right
  * country: Greece issues `EL…`, Northern Ireland `XI…` under the UK scheme.
@@ -214,17 +206,30 @@ const VAT_PREFIX_TO_COUNTRY: Record<string, string> = {
 };
 
 /**
+ * A country's VAT number prefix where it is not the ISO code: Greece writes
+ * `EL`. (`XI` is a second prefix for the UK, not the UK's own.)
+ */
+const COUNTRY_TO_VAT_PREFIX: Record<string, string> = { GR: "EL" };
+
+/** An identifier with separators dropped and letters uppercased. */
+export const compactIdentifier = (value: string): string =>
+	value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+
+/**
  * The country a VAT number belongs to, from its two-letter prefix (`BE0123…` →
  * `BE`, `EL123…` → `GR`). Returns null when the value has no alphabetic
  * prefix.
  */
 export const countryFromVatNumber = (vatNumber: string): string | null => {
-	const prefix = vatNumber
-		.replace(/[^A-Za-z0-9]/g, "")
-		.toUpperCase()
-		.slice(0, 2);
+	const prefix = compactIdentifier(vatNumber).slice(0, 2);
 	if (!/^[A-Z]{2}$/.test(prefix)) return null;
 	return VAT_PREFIX_TO_COUNTRY[prefix] ?? prefix;
+};
+
+/** The prefix a `country`'s VAT numbers carry (`BE`, Greece's `EL`). */
+export const vatPrefixForCountry = (country: string): string => {
+	const code = country.trim().toUpperCase();
+	return COUNTRY_TO_VAT_PREFIX[code] ?? code;
 };
 
 /**
@@ -245,6 +250,20 @@ const VAT_SCHEME_BY_COUNTRY: Record<string, string> = {
 	IT: "0211",
 };
 
+/** Every prefix a VAT number on the EAS code list can start with. */
+const VAT_PREFIXES = new Set([
+	...Object.values(VAT_SCHEMES).map((schemeId) => schemeId.slice(0, 2)),
+	...Object.keys(VAT_PREFIX_TO_COUNTRY),
+]);
+
+/**
+ * Whether a VAT number starts with a registered country prefix. An Austrian
+ * core starts with `U` and a Spanish one may start with a letter, so a leading
+ * letter alone does not mean the prefix is there.
+ */
+export const hasVatPrefix = (vatNumber: string): boolean =>
+	VAT_PREFIXES.has(compactIdentifier(vatNumber).slice(0, 2));
+
 /**
  * The EAS scheme that registers a `country`'s VAT number as a Peppol
  * participant identifier (`BE` → `9925`), from the full `CC:VAT` EAS list, or
@@ -259,6 +278,14 @@ export const getVatParticipantScheme = (
 	return country ? (VAT_SCHEME_BY_COUNTRY[country] ?? null) : null;
 };
 
+/**
+ * Normalize a participant identifier *value* for its scheme.
+ *
+ * Always removes whitespace and characters outside POLICY 1's repertoire. Then
+ * removes `-` `.` `_` `~` only when the scheme's registered structure has none,
+ * so `0208:0762.747.721` becomes `0208:0762747721` while the German Leitweg-ID
+ * `0204:991-07335-68` and every uncatalogued scheme survive intact.
+ */
 export const normalizeParticipantValue = (scheme: string, value: string): string => {
 	const cleaned = value.trim().replace(/\s+/g, "").replace(ILLEGAL_VALUE_CHARS, "");
 	return getPeppolParticipantScheme(scheme)?.separatorFree
@@ -269,6 +296,24 @@ export const normalizeParticipantValue = (scheme: string, value: string): string
 /** Human participant id, e.g. `9925:BE0123456789`. */
 export const buildParticipantId = (scheme: string, value: string) =>
 	`${scheme.trim()}:${normalizeParticipantValue(scheme, value)}`;
+
+/** The identifier scheme of every Peppol participant id. */
+export const PARTICIPANT_ID_SCHEME = "iso6523-actorid-upis";
+
+/**
+ * Split a participant id into scheme and value, at the first colon, with an
+ * optional `iso6523-actorid-upis::` prefix dropped: `0088:abc:def` is scheme
+ * `0088`, value `abc:def`. Null when either part is empty.
+ */
+export const splitParticipantId = (
+	input: string | null | undefined,
+): { scheme: string; value: string } | null => {
+	const id = (input ?? "").trim().replace(/^iso6523-actorid-upis::/i, "");
+	const colon = id.indexOf(":");
+	const scheme = id.slice(0, Math.max(colon, 0)).trim();
+	const value = id.slice(colon + 1).trim();
+	return colon > 0 && scheme && value ? { scheme, value } : null;
+};
 
 /** A participant id is `scheme:value`, the scheme a four-digit ISO 6523 ICD. */
 const PARTICIPANT_ID = /^\d{4}:\S+$/;

@@ -5,6 +5,8 @@ import {
 	PEPPOL_PARTICIPANT_SCHEMES,
 	parsePeppolParticipantId,
 	peppolIdFromMetadata,
+	hasVatPrefix,
+	splitParticipantId,
 } from "../src/identifiers";
 
 /**
@@ -132,5 +134,31 @@ describe("peppolIdFromMetadata", () => {
 		[{}],
 	])("finds none in %j", (metadata) => {
 		expect(peppolIdFromMetadata(metadata)).toBeNull();
+	});
+});
+
+describe("splitParticipantId", () => {
+	it.each([
+		["0208:0123456749", { scheme: "0208", value: "0123456749" }],
+		["iso6523-actorid-upis::9925:BE01", { scheme: "9925", value: "BE01" }],
+		[" 0088 : abc:def ", { scheme: "0088", value: "abc:def" }],
+		["9925:", null],
+		[":BE01", null],
+		["BE01", null],
+		[null, null],
+	])("splits %j", (input, expected) => {
+		expect(splitParticipantId(input)).toEqual(expected);
+	});
+});
+
+describe("hasVatPrefix", () => {
+	it.each([
+		["BE0123456749", true],
+		["EL123456789", true],
+		["XI123456789", true],
+		["U12345678", false],
+		["0123456749", false],
+	])("%s: %s", (vat, expected) => {
+		expect(hasVatPrefix(vat)).toBe(expected);
 	});
 });

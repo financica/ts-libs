@@ -99,7 +99,8 @@ prefixVatNumber("0206582284", "BE"); // → "BE0206582284" (Greece: "EL…")
 number as a VAT number and, at the country's company-number length, as a
 company number. `lookupPeppolReachability` (main entry, Node-only) probes
 every candidate in parallel and answers with the first registered one, else
-the first failed one, else the first, with each probe's own status:
+the first failed one, else the first, with each probe's own status; the
+Directory is asked only about a registered answer:
 
 ```ts
 import { lookupPeppolReachability } from "@financica/peppol";
@@ -108,8 +109,9 @@ const reachability = await lookupPeppolReachability({
 	identifier: "0206582284",
 	country: "BE",
 });
-// reachability?.answer: { status, participantId, legacy, name, countryCode, … }
+// reachability?.answer: { status, participantId, legacy, … }
 // reachability?.probes: one entry per candidate, in priority order
+// reachability?.name, .countryCode: the Directory's label for a registered answer
 ```
 
 ## Countries
@@ -154,11 +156,18 @@ getCountryEInvoicingProfile("NO");
 // → { network: "peppol", companyIdentifierScheme: "0192", vatIdentifierScheme: null, … }
 ```
 
-Each profile also places the company number inside the VAT number
-(`companyNumberInVat`: a Belgian VAT core is the enterprise number, a French
-one a two-digit key then the SIREN) and lists its `legacySchemes`, looked up
-but never registered (Belgium: `9925`); `isLegacyPeppolScheme` asks across all
-profiles.
+Where a profile's VAT number contains the company number, `companyNumberInVat`
+places it (`{ offset, suffix }` on the VAT core: Belgium `{ offset: 0 }`, Sweden
+`{ offset: 0, suffix: "01" }`, France `{ offset: 2 }`); `companyIdentifierPrefix`
+is what the company scheme's value puts in front (Finland's OVT: `0037`); and
+`legacySchemes` are looked up but never registered (Belgium: `9925`).
+`isLegacyPeppolScheme` asks across all profiles. All three are absent when
+they do not apply.
+
+`@financica/peppol/identifiers` also has the shared building blocks:
+`splitParticipantId` (`scheme:value`, with or without `iso6523-actorid-upis::`),
+`vatPrefixForCountry` (`GR` → `EL`), `hasVatPrefix` (an Austrian core `U1234…`
+has none) and `compactIdentifier`.
 
 To resolve the participant identifier schemes for any Peppol country, using the
 profile when there is one and falling back to the country's VAT scheme on the
