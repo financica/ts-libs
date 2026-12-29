@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0
+
+### Changed
+
+- **`parsePeppolEndpoint` reads `@financica/peppol`'s `splitParticipantId`**, so it also accepts an `iso6523-actorid-upis::`-prefixed id.
+- **A VAT number without a registered prefix gets its country's** (`prefixVatNumber`, peppol 0.15): a bare Austrian core `U12345678` is `ATU12345678` in the buyer's VAT id and endpoint.
+- **Finnish buyers are tried at their OVT code** (`0216:0037` + Y-tunnus), from a Finnish VAT number or tax number.
+- `resolveCompanyIdScheme` sniffs a company number's country with `countryFromVatNumber`.
+- Requires `@financica/peppol` 0.15.
+
 ## 0.24.0
 
 ### Changed

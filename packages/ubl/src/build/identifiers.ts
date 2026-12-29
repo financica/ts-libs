@@ -4,8 +4,10 @@ import {
 } from "@financica/peppol/candidates";
 import { getPeppolIdentifierSchemes } from "@financica/peppol/countries";
 import {
+	buildParticipantId,
 	countryFromVatNumber,
 	normalizeParticipantValue,
+	splitParticipantId,
 } from "@financica/peppol/identifiers";
 import type { UblCompanyId, UblEndpoint } from "../types";
 import { compact, normalizeString } from "./utils";
@@ -53,11 +55,10 @@ export const resolveCompanyIdScheme = (params: {
 	if (fromCountry) return fromCountry;
 
 	// Only sniffing the country prefix, e.g. `BE0793904121` → `BE`.
-	const prefix = companyNumber
-		.replace(/[^A-Za-z]/g, "")
-		.toUpperCase()
-		.slice(0, 2);
-	return getPeppolIdentifierSchemes(prefix)?.companyIdentifierScheme ?? undefined;
+	return (
+		getPeppolIdentifierSchemes(countryFromVatNumber(companyNumber))
+			?.companyIdentifierScheme ?? undefined
+	);
 };
 
 /**
@@ -102,9 +103,7 @@ export const resolveVatEndpoint = (params: {
 	vatNumber: string | null | undefined;
 	countryCode?: string | null | undefined;
 }): UblEndpoint | undefined => {
-	const value = normalizeString(
-		prefixVatNumber(params.vatNumber, params.countryCode),
-	);
+	const value = prefixVatNumber(params.vatNumber, params.countryCode);
 	if (!value) return undefined;
 
 	const fromPrefix = countryFromVatNumber(value);
@@ -124,22 +123,14 @@ export const resolveVatEndpoint = (params: {
 /**
  * Parse a Peppol participant identifier into a {@link UblEndpoint}.
  *
- * Accepts the canonical `scheme:value` form (e.g. `0208:0800279001`). Returns
+ * Accepts the canonical `scheme:value` form (e.g. `0208:0800279001`), with or
+ * without the `iso6523-actorid-upis::` prefix. Returns
  * `undefined` for values without an explicit scheme, since `cbc:EndpointID` requires
  * a `schemeID` and guessing one would mis-route the document.
  */
 export const parsePeppolEndpoint = (
 	peppolId: string | null | undefined,
-): UblEndpoint | undefined => {
-	const normalized = normalizeString(peppolId);
-	if (!normalized) return undefined;
-	const separatorIndex = normalized.indexOf(":");
-	if (separatorIndex <= 0) return undefined;
-	const scheme = normalized.slice(0, separatorIndex).trim();
-	const value = normalized.slice(separatorIndex + 1).trim();
-	if (!scheme || !value) return undefined;
-	return { scheme, value };
-};
+): UblEndpoint | undefined => splitParticipantId(peppolId) ?? undefined;
 
 export interface CustomerTaxIdentifiers {
 	peppolID: string | null;
@@ -235,15 +226,16 @@ export const listPeppolReceiverIdentifierCandidates = (
 	if (peppol) candidates.push(peppol);
 
 	const gln = normalizeString(customer.glnNumber);
-	if (gln) candidates.push(`0088:${normalizeParticipantValue("0088", gln)}`);
+	if (gln) candidates.push(buildParticipantId("0088", gln));
 
-	for (const { scheme, value } of listPeppolParticipantCandidates({
+	const fromProfile = listPeppolParticipantCandidates({
 		country: countryCode,
 		vatNumber: customer.vatNumber,
 		companyNumber: customer.taxNumber,
-	})) {
-		candidates.push(`${scheme}:${value}`);
-	}
+	});
+	candidates.push(
+		...fromProfile.map(({ scheme, value }) => buildParticipantId(scheme, value)),
+	);
 
 	return Array.from(new Set(candidates));
 };
