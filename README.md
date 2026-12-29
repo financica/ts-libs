@@ -33,7 +33,7 @@ its own.
 | [`@financica/scrada-client`](packages/scrada-client)                   | 0.6.0   | HTTP client for the Scrada Peppol API                                                                                             |
 | [`@financica/stripe-hosted-invoices`](packages/stripe-hosted-invoices) | 0.2.0   | Read a Stripe invoice, credit note or receipt from its public hosted URL, without an API key                                      |
 | [`@financica/stripe-tax-invoices`](packages/stripe-tax-invoices)       | 0.1.1   | PDF parser for Stripe's monthly tax invoice for its own fees                                                                      |
-| [`@financica/stripe-ubl`](packages/stripe-ubl)                         | 6.1.1   | Convert Stripe invoices and credit notes into Peppol BIS Billing 3.0 UBL                                                          |
+| [`@financica/stripe-ubl`](packages/stripe-ubl)                         | 6.1.2   | Convert Stripe invoices and credit notes into Peppol BIS Billing 3.0 UBL                                                          |
 | [`@financica/ubl`](packages/ubl)                                       | 0.24.0  | UBL invoices: parse, build and serialize Peppol BIS Billing 3.0                                                                   |
 | [`@financica/uk-accounts`](packages/uk-accounts)                       | 0.1.0   | UK annual accounts (FRS 105 micro, FRS 102 Section 1A small, dormant) as iXBRL on the FRC taxonomy, for Companies House and HMRC  |
 | [`@financica/vies-client`](packages/vies-client)                       | 0.1.0   | EU VAT number check at VIES: validity, name and address, consultation numbers, transient refusals                                 |

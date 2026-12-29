@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.1.2
+
+### Changed
+
+- Requires `@financica/ubl` `^0.24.0`, whose buyer endpoint and receiver candidates come from `@financica/peppol`'s country profiles, so an application on that version loads one copy of it.
+
 ## 6.1.1
 
 ### Changed

@@ -174,9 +174,9 @@
     },
     "packages/stripe-ubl": {
       "name": "@financica/stripe-ubl",
-      "version": "6.1.1",
+      "version": "6.1.2",
       "dependencies": {
-        "@financica/ubl": "^0.23.0",
+        "@financica/ubl": "^0.24.0",
       },
       "devDependencies": {
         "saxon-js": "^2.7.0",
@@ -784,8 +784,6 @@
     "xslt3": ["xslt3@2.7.0", "", { "dependencies": { "axios": "^1.5.1", "saxon-js": "^2.7.0" }, "bin": { "xslt3": "xslt3.js" } }, "sha512-Vt32LhCt4CQULtGPWlGW++PhS+o3LA6z3PDvig9lDfbo2cIHcaEnyrRYDTilw4N0EbAyxCaw5E0B+DICZEYktQ=="],
 
     "yuku": ["yuku@0.30.2", "", { "optionalDependencies": { "@yuku-toolchain/darwin-arm64": "0.30.2", "@yuku-toolchain/darwin-x64": "0.30.2", "@yuku-toolchain/linux-arm64": "0.30.2", "@yuku-toolchain/linux-x64": "0.30.2", "@yuku-toolchain/win32-arm64": "0.30.2", "@yuku-toolchain/win32-x64": "0.30.2" }, "peerDependencies": { "@yuku-toolchain/wasm": "0.30.2" }, "optionalPeers": ["@yuku-toolchain/wasm"] }, "sha512-kKeUUOX5Y8a0Yl21BVoNQKn0peozBH9TNmu2Y/8JR6ZaHwB4oMwhGq2MPbyvXt/ikIs0cSJo6BB8UATceEKW6A=="],
-
-    "@financica/stripe-ubl/@financica/ubl": ["@financica/ubl@0.23.1", "", { "dependencies": { "@financica/peppol": ">=0.13.0 <1.0.0", "@xmldom/xmldom": "^0.9.11" } }, "sha512-lDa5o19aqk0FA4yC+iaxmNs1k39JkI04H9sRyIPxJp+KOu12zfpD8DiqrGHRqvd3NPOxK6CiK42ObiOkptdBJw=="],
 
     "dom-serializer/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
   }
