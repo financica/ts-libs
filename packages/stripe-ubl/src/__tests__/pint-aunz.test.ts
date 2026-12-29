@@ -140,21 +140,27 @@ const fatalFailures = (xml: string) =>
 		? validatePintAunz(xml).filter((failure) => failure.flag === "fatal")
 		: [];
 
-describe.runIf(schematronRequired)("the PINT A-NZ schematron", () => {
-	it("is configured", () => {
-		expect(schematronConfigured).toBe(true);
-	});
-
-	it("rejects the same invoice written to BIS Billing 3.0", () => {
-		const xml = buildUblInvoiceFromStripeInvoice({
-			invoice: australianInvoice(),
-			supplier: australianSupplier(),
+// The first validation compiles the official schematron, which takes around
+// five seconds on a CI runner: past vitest's default timeout.
+describe.runIf(schematronRequired)(
+	"the PINT A-NZ schematron",
+	{ timeout: 60_000 },
+	() => {
+		it("is configured", () => {
+			expect(schematronConfigured).toBe(true);
 		});
-		expect(validatePintAunz(xml).map((failure) => failure.id)).toContain(
-			"aligned-ibrp-001-aunz",
-		);
-	});
-});
+
+		it("rejects the same invoice written to BIS Billing 3.0", () => {
+			const xml = buildUblInvoiceFromStripeInvoice({
+				invoice: australianInvoice(),
+				supplier: australianSupplier(),
+			});
+			expect(validatePintAunz(xml).map((failure) => failure.id)).toContain(
+				"aligned-ibrp-001-aunz",
+			);
+		});
+	},
+);
 
 describe("an Australian invoice", () => {
 	it("is written to PINT A-NZ, in GST, with both parties' ABNs", () => {

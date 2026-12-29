@@ -14,7 +14,8 @@ const sortFacts = (facts: UkFact[]) =>
 		.map((fact) => ({ ...fact, dimensions: fact.dimensions ?? {} }))
 		.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
-const golden = (name: string) => new URL(`./fixtures/golden/${name}.xhtml`, import.meta.url);
+const golden = (name: string) =>
+	new URL(`./fixtures/golden/${name}.xhtml`, import.meta.url);
 
 describe.each(Object.entries(SAMPLES))("%s", (name, input) => {
 	const xhtml = renderAccountsIxbrl(input);
