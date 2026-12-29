@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+
+### Changed
+
+- **`listPeppolReceiverIdentifierCandidates` builds its VAT and tax-number candidates from `@financica/peppol`'s country profiles** (`listPeppolParticipantCandidates`) instead of per-country rules: the preferred address, the company scheme, then the VAT scheme. French buyers are now also tried at their reform address `0225` and under `0002`, German buyers at their GEBA `0246`, and a tax number under the profile's company scheme. Belgium (`0208` before `9925`), Sweden, Norway and Denmark resolve as before.
+- **`resolveVatEndpoint` prefixes a VAT number stored without its country** from `countryCode` (`0206582284` in BE → `9925:BE0206582284`). It kept the bare value, an id no participant is registered under.
+- Requires `@financica/peppol` 0.14.
+
 ## 0.23.1
 
 ### Fixed

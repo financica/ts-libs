@@ -164,6 +164,18 @@ describe("resolveVatEndpoint", () => {
 		expect(resolveVatEndpoint({ vatNumber: "RS123456789" })?.scheme).toBe("9948");
 	});
 
+	it("prefixes a VAT number stored without its country", () => {
+		expect(
+			resolveVatEndpoint({ vatNumber: "0206.582.284", countryCode: "BE" }),
+		).toEqual({ scheme: "9925", value: "BE0206582284" });
+		expect(
+			resolveVatEndpoint({ vatNumber: "123456789", countryCode: "GR" }),
+		).toEqual({
+			scheme: "9933",
+			value: "EL123456789",
+		});
+	});
+
 	it("returns undefined for empty input", () => {
 		expect(resolveVatEndpoint({ vatNumber: null })).toBeUndefined();
 	});
@@ -227,6 +239,27 @@ describe("listPeppolReceiverIdentifierCandidates", () => {
 		expect(
 			listPeppolReceiverIdentifierCandidates({ glnNumber: "5400112000011" }),
 		).toEqual(["0088:5400112000011"]);
+	});
+
+	it("qualifies a Belgian VAT number stored without its prefix", () => {
+		expect(
+			listPeppolReceiverIdentifierCandidates({ vatNumber: "0206582284" }, "BE"),
+		).toEqual(["0208:0206582284", "9925:BE0206582284"]);
+	});
+
+	it("tries the country's preferred address first (France, Germany)", () => {
+		expect(
+			listPeppolReceiverIdentifierCandidates({ vatNumber: "FR40303265045" }),
+		).toEqual(["0225:303265045", "0002:303265045", "9957:FR40303265045"]);
+		expect(
+			listPeppolReceiverIdentifierCandidates({ vatNumber: "DE123456789" }),
+		).toEqual(["0246:DE123456789", "9930:DE123456789"]);
+	});
+
+	it("reads a tax number under the country's company scheme", () => {
+		expect(
+			listPeppolReceiverIdentifierCandidates({ taxNumber: "51824753556" }, "AU"),
+		).toEqual(["0151:51824753556"]);
 	});
 
 	it("returns an empty list when no identifier resolves to a scheme", () => {
