@@ -30,7 +30,6 @@ its own.
 | [`@financica/pcmn`](packages/pcmn)                                     | 0.4.0   | Belgian PCMN class taxonomy and the statutory charts of accounts (`/charts`)                                                      |
 | [`@financica/peppol`](packages/peppol)                                 | 0.15.0  | Peppol network: SML/SMP participant discovery, Directory lookups, EAS schemes                                                     |
 | [`@financica/react-ubl-renderer`](packages/react-ubl-renderer)         | 0.5.1   | Render parsed UBL / Peppol BIS Billing 3.0 invoices as React or standalone HTML                                                   |
-| [`@financica/scrada-client`](packages/scrada-client)                   | 0.6.0   | HTTP client for the Scrada Peppol API                                                                                             |
 | [`@financica/stripe-hosted-invoices`](packages/stripe-hosted-invoices) | 0.2.0   | Read a Stripe invoice, credit note or receipt from its public hosted URL, without an API key                                      |
 | [`@financica/stripe-tax-invoices`](packages/stripe-tax-invoices)       | 0.1.1   | PDF parser for Stripe's monthly tax invoice for its own fees                                                                      |
 | [`@financica/stripe-ubl`](packages/stripe-ubl)                         | 6.1.3   | Convert Stripe invoices and credit notes into Peppol BIS Billing 3.0 UBL                                                          |

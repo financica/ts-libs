@@ -154,10 +154,6 @@
         "react-dom": ">=18",
       },
     },
-    "packages/scrada-client": {
-      "name": "@financica/scrada-client",
-      "version": "0.6.0",
-    },
     "packages/stripe-hosted-invoices": {
       "name": "@financica/stripe-hosted-invoices",
       "version": "0.2.0",
@@ -320,8 +316,6 @@
     "@financica/peppol": ["@financica/peppol@workspace:packages/peppol"],
 
     "@financica/react-ubl-renderer": ["@financica/react-ubl-renderer@workspace:packages/react-ubl-renderer"],
-
-    "@financica/scrada-client": ["@financica/scrada-client@workspace:packages/scrada-client"],
 
     "@financica/stripe-hosted-invoices": ["@financica/stripe-hosted-invoices@workspace:packages/stripe-hosted-invoices"],
 

@@ -2,7 +2,7 @@
 
 Convert Stripe invoices and credit notes into [Peppol BIS Billing 3.0](https://docs.peppol.eu/poacc/billing/3.0/) **UBL** documents, or [PINT A-NZ](https://docs.peppol.eu/poac/aunz/pint-aunz/) ones for Australia and New Zealand.
 
-This is the vendor-neutral glue between Stripe's data model and the Peppol standard: it turns a `Stripe.Invoice` or `Stripe.CreditNote` into a conformant UBL XML string. It does **not** talk to any access point. Hand the XML to whichever Peppol access point you use, e.g. [`@financica/scrada-client`](../scrada-client)'s `sendOutboundDocument`. The output is standard UBL, not a vendor's proprietary JSON.
+This is the vendor-neutral glue between Stripe's data model and the Peppol standard: it turns a `Stripe.Invoice` or `Stripe.CreditNote` into a conformant UBL XML string. It does **not** talk to any access point. Hand the XML to whichever Peppol access point you use. The output is standard UBL, not a vendor's proprietary JSON.
 
 ```
 Stripe.Invoice ──@financica/stripe-ubl──▶ UBL (BIS3 XML) ──any access point──▶ Peppol
@@ -30,7 +30,6 @@ import {
 	retrieveStripeInvoiceForUbl,
 	type UblSupplier,
 } from "@financica/stripe-ubl";
-import { ScradaApiClient } from "@financica/scrada-client";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -65,13 +64,8 @@ const attachment = buildPdfAttachment({
 // 4. Build the UBL and hand it to your access point.
 const ubl = buildUblInvoiceFromStripeInvoice({ invoice, supplier, attachment });
 
-const scrada = new ScradaApiClient({
-	apiKey: process.env.SCRADA_API_KEY!,
-	password: process.env.SCRADA_PASSWORD!,
-});
-const documentId = await scrada.sendOutboundDocument(scradaCompanyId, ubl, {
-	idempotencyKey: invoice.id,
-});
+// `accessPoint` stands for your access point's API client.
+await accessPoint.send(ubl, { idempotencyKey: invoice.id });
 ```
 
 ### Sending a Stripe credit note
