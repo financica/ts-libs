@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.1.3
+
+### Changed
+
+- Requires `@financica/ubl` `^0.25.0`, so an application on that version loads one copy of it.
+
 ## 6.1.2
 
 ### Changed
