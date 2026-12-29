@@ -8,15 +8,10 @@
  * scheme" / EAS), verified against the OpenPeppol EAS code list
  * (https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/).
  *
- * The addressing-scheme view of the same facts lives in
- * {@link PEPPOL_COUNTRY_SCHEMES} (`./schemes`); a test keeps the two tables
- * consistent for the countries both cover.
- *
  * Free of Node built-ins, so it is safe to import in a browser bundle.
  */
 
 import { getVatParticipantScheme } from "./identifiers";
-import { getPeppolCountryScheme } from "./schemes";
 
 /** Primary network the country's legal mandate routes over. */
 export type EInvoicingNetwork = "peppol" | "nemhandel" | "finvoice";
@@ -93,6 +88,21 @@ export interface CountryEInvoicingProfile {
 	 * numbers vary by court).
 	 */
 	companyNumberLength: number | null;
+	/**
+	 * Where the company number sits inside the VAT number's core (the VAT
+	 * number without its country prefix), or null when the VAT number does not
+	 * contain it. A Belgian VAT core is the enterprise number; a Swedish one is
+	 * the organisationsnummer followed by `01`; a French one is a two-digit key
+	 * followed by the SIREN.
+	 */
+	companyNumberInVat: { start: number; length: number } | null;
+	/**
+	 * Schemes still looked up for this country's businesses but superseded for
+	 * addressing: a lookup probes them last and a sender registers none of
+	 * them. Belgium's `9925` (VAT) is voluntary; the enterprise number under
+	 * `0208` is the identifier Belgium mandates.
+	 */
+	legacySchemes: readonly string[];
 }
 
 /**
@@ -112,6 +122,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // KBO/BCE enterprise number
+		companyNumberInVat: { start: 0, length: 10 },
+		legacySchemes: ["9925"],
 	},
 	NO: {
 		country: "NO",
@@ -127,6 +139,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 9, // Enhetsregisteret org.nr
+		companyNumberInVat: { start: 0, length: 9 },
+		legacySchemes: [],
 	},
 	DK: {
 		country: "DK",
@@ -139,6 +153,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 5,
 		companyNumberLength: 8, // CVR
+		companyNumberInVat: { start: 0, length: 8 },
+		legacySchemes: [],
 	},
 	FI: {
 		country: "FI",
@@ -153,6 +169,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 6,
 		companyNumberLength: 8, // Y-tunnus
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 	SE: {
 		country: "SE",
@@ -168,6 +186,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 10, // Organisationsnummer
+		companyNumberInVat: { start: 0, length: 10 },
+		legacySchemes: [],
 	},
 	NL: {
 		country: "NL",
@@ -180,6 +200,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 7,
 		companyNumberLength: 8, // KvK number
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 	LU: {
 		country: "LU",
@@ -195,6 +217,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. 16
 		companyNumberLength: 11, // matricule: YYYY + legal form + serial + check digit
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 	FR: {
 		country: "FR",
@@ -212,6 +236,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 10, // Code de commerce art. L123-22
 		companyNumberLength: 9, // SIREN
+		companyNumberInVat: { start: 2, length: 9 },
+		legacySchemes: [],
 	},
 	DE: {
 		country: "DE",
@@ -227,6 +253,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "VAT",
 		archivalYears: 8, // § 14b Abs. 1 UStG (BEG IV)
 		companyNumberLength: null, // Handelsregister numbers vary by court
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 	AU: {
 		country: "AU",
@@ -241,6 +269,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "GST",
 		archivalYears: 5, // ATO record keeping
 		companyNumberLength: 11, // ABN
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 	NZ: {
 		country: "NZ",
@@ -256,6 +286,8 @@ const EINVOICING_PROFILES: Record<string, CountryEInvoicingProfile> = {
 		taxScheme: "GST",
 		archivalYears: 7, // Inland Revenue record keeping
 		companyNumberLength: 13, // NZBN
+		companyNumberInVat: null,
+		legacySchemes: [],
 	},
 };
 
@@ -310,12 +342,9 @@ export interface PeppolIdentifierSchemes {
  * {@link CountryEInvoicingProfile} is authoritative (it distinguishes the
  * company-registration scheme from a separate VAT scheme, and encodes the
  * countries that route on the company scheme alone); for a country without a
- * full profile we fall back to
- * the {@link PEPPOL_COUNTRY_SCHEMES} addressing table, whose scheme is
- * VAT-based for every unprofiled country (every registry-addressed country
- * is profiled), and last to the full `CC:VAT` EAS
- * code list (which also covers non-EU countries such as Switzerland's
- * neighbours and the Balkans). This is what keeps an unprofiled sender — an
+ * full profile we fall back to the full `CC:VAT` EAS code list (which also
+ * covers non-EU countries such as Switzerland and the Balkans): every
+ * registry-addressed country is profiled. This is what keeps an unprofiled sender — an
  * Austrian VAT, say — addressed under its own scheme (`9914`) instead of a
  * provider's Belgian default (`9925`).
  *
@@ -333,8 +362,7 @@ export const getPeppolIdentifierSchemes = (
 			preferredAddress: profile.preferredAddress,
 		};
 	}
-	const vatIdentifierScheme =
-		getPeppolCountryScheme(country)?.scheme ?? getVatParticipantScheme(country);
+	const vatIdentifierScheme = getVatParticipantScheme(country);
 	if (!vatIdentifierScheme) return null;
 	return {
 		companyIdentifierScheme: null,
@@ -342,3 +370,12 @@ export const getPeppolIdentifierSchemes = (
 		preferredAddress: null,
 	};
 };
+
+/**
+ * Whether `scheme` is a legacy scheme for any profiled country (see
+ * {@link CountryEInvoicingProfile.legacySchemes}).
+ */
+export const isLegacyPeppolScheme = (scheme: string): boolean =>
+	Object.values(EINVOICING_PROFILES).some((profile) =>
+		profile.legacySchemes.includes(scheme.trim()),
+	);

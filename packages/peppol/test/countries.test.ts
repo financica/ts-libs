@@ -4,12 +4,13 @@ import {
 	getCountryEInvoicingProfile,
 	getCountryTaxScheme,
 	getPeppolIdentifierSchemes,
+	isLegacyPeppolScheme,
 } from "../src/countries";
 import {
 	getPeppolParticipantScheme,
 	getVatParticipantScheme,
 } from "../src/identifiers";
-import { getPeppolCountryScheme } from "../src/schemes";
+import { PEPPOL_COUNTRIES } from "../src/schemes";
 
 describe("getCountryEInvoicingProfile", () => {
 	it("returns the profile for known countries, case-insensitively", () => {
@@ -109,8 +110,6 @@ describe("getCountryEInvoicingProfile", () => {
 
 describe("getPeppolIdentifierSchemes", () => {
 	it("uses the verified profile for profiled countries", () => {
-		// One representative; every profiled country's scheme pair is checked
-		// against PEPPOL_COUNTRY_SCHEMES by the it.each below.
 		expect(getPeppolIdentifierSchemes("BE")).toEqual({
 			companyIdentifierScheme: "0208",
 			vatIdentifierScheme: "9925",
@@ -203,21 +202,43 @@ describe("Australia and New Zealand", () => {
 	});
 });
 
-describe("profiles stay consistent with PEPPOL_COUNTRY_SCHEMES", () => {
-	// The schemes table answers "which EAS do you address this country by":
-	// the VAT-based scheme when one exists, else the national registry scheme.
-	// The profiles carry both facts; this pins the two tables together so a
-	// correction in one cannot silently diverge from the other.
+describe("profiles and PEPPOL_COUNTRIES", () => {
 	it.each(EINVOICING_PROFILE_COUNTRIES.map((country) => [country]))(
-		"%s addressing scheme matches",
+		"%s is offered to a lookup",
 		(country) => {
-			const profile = getCountryEInvoicingProfile(country);
-			const scheme = getPeppolCountryScheme(country);
-			expect(profile).not.toBeNull();
-			expect(scheme).not.toBeNull();
-			expect(scheme?.scheme).toBe(
-				profile?.vatIdentifierScheme ?? profile?.companyIdentifierScheme,
-			);
+			expect(PEPPOL_COUNTRIES.map((entry) => entry.country)).toContain(country);
 		},
 	);
+
+	it.each(PEPPOL_COUNTRIES.map((entry) => [entry.country]))(
+		"%s resolves to an addressing scheme",
+		(country) => {
+			const schemes = getPeppolIdentifierSchemes(country);
+			expect(
+				schemes?.preferredAddress?.scheme ??
+					schemes?.companyIdentifierScheme ??
+					schemes?.vatIdentifierScheme,
+			).toMatch(/^\d{4}$/);
+		},
+	);
+
+	it.each(EINVOICING_PROFILE_COUNTRIES.map((country) => [country]))(
+		"%s legacy schemes are schemes of its own profile",
+		(country) => {
+			const profile = getCountryEInvoicingProfile(country);
+			for (const scheme of profile?.legacySchemes ?? []) {
+				expect([
+					profile?.companyIdentifierScheme,
+					profile?.vatIdentifierScheme,
+				]).toContain(scheme);
+			}
+		},
+	);
+});
+
+describe("isLegacyPeppolScheme", () => {
+	it("marks Belgium's VAT scheme legacy and its enterprise number not", () => {
+		expect(isLegacyPeppolScheme("9925")).toBe(true);
+		expect(isLegacyPeppolScheme("0208")).toBe(false);
+	});
 });

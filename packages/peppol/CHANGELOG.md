@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.14.0
+
+### Added
+
+- **`listPeppolParticipantCandidates({ country, vatNumber, companyNumber })`** (`@financica/peppol/candidates`): the participant ids to try for a business, built from its country's profile: the preferred address, the company scheme (also read out of the VAT number), then the VAT scheme, legacy schemes last, each `{ scheme, value, legacy }`.
+- **`listPeppolLookupCandidates(identifier, country)`**: the same for a typed identifier, which may be a participant id, a VAT number or a company number (a Belgian enterprise number is both).
+- **`lookupPeppolReachability({ identifier, country })`**: probes every candidate in parallel and returns `{ answer, probes }`, the answer being the first registered probe, else the first failed one, else the first, each probe carrying `legacy` and its Directory `name` and `countryCode`.
+- **`prefixVatNumber(vatNumber, country)`**: a VAT number with its country prefix (`EL` for Greece; a GST number stays bare).
+- **`companyNumberInVat`** and **`legacySchemes`** on `CountryEInvoicingProfile`, and **`isLegacyPeppolScheme(scheme)`**. Belgium's `9925` is legacy: Belgium mandates the `0208` enterprise number.
+- **`PEPPOL_COUNTRIES`** (`{ country, example }[]`): the countries a lookup addresses, with example identifiers. Belgium's example is now an enterprise number.
+
+### Removed
+
+- **`PEPPOL_COUNTRY_SCHEMES` and `getPeppolCountryScheme`.** The table called itself the scheme for a reachability lookup and gave Belgium `9925`, so a lookup trusting it reported businesses registered under `0208` as not found. Use `listPeppolLookupCandidates` for the ids to probe, `getPeppolIdentifierSchemes` for a country's schemes and `PEPPOL_COUNTRIES` for the country list.
+
+### Changed
+
+- **`getPeppolIdentifierSchemes` falls back to the EAS code list alone** for an unprofiled country, and `getVatParticipantScheme("IT")` is `0211` (IT:IVA, which Italian participants register) instead of the code list's `9906`.
+
 ## 0.13.0
 
 ### Added

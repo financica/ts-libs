@@ -234,11 +234,16 @@ export const countryFromVatNumber = (vatNumber: string): string | null => {
  */
 const WITHDRAWN_VAT_SCHEMES = new Set(["0213", "9955"]);
 
-const VAT_SCHEME_BY_COUNTRY: Record<string, string> = Object.fromEntries(
-	Object.entries(VAT_SCHEMES)
-		.filter(([scheme]) => !WITHDRAWN_VAT_SCHEMES.has(scheme))
-		.map(([scheme, schemeId]) => [schemeId.slice(0, 2), scheme]),
-);
+const VAT_SCHEME_BY_COUNTRY: Record<string, string> = {
+	...Object.fromEntries(
+		Object.entries(VAT_SCHEMES)
+			.filter(([scheme]) => !WITHDRAWN_VAT_SCHEMES.has(scheme))
+			.map(([scheme, schemeId]) => [schemeId.slice(0, 2), scheme]),
+	),
+	// Italian participants register their partita IVA under IT:IVA `0211`
+	// (`IT` + 11 digits), not under the code list's IT:VAT `9906`.
+	IT: "0211",
+};
 
 /**
  * The EAS scheme that registers a `country`'s VAT number as a Peppol

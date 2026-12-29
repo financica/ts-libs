@@ -1,6 +1,6 @@
 {
 	"name": "@financica/peppol",
-	"version": "0.13.0",
+	"version": "0.14.0",
 	"description": "Peppol network library for TypeScript: participant discovery via SML/SMP, Peppol Directory lookups, EAS schemes and document-type classification.",
 	"keywords": [
 		"e-invoicing",
@@ -51,6 +51,10 @@
 		"./countries": {
 			"import": "./dist/countries.js",
 			"types": "./dist/countries.d.ts"
+		},
+		"./candidates": {
+			"import": "./dist/candidates.js",
+			"types": "./dist/candidates.d.ts"
 		},
 		"./identifiers": {
 			"import": "./dist/identifiers.js",

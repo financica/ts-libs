@@ -5,6 +5,7 @@ export {
 	getCountryEInvoicingProfile,
 	getCountryTaxScheme,
 	getPeppolIdentifierSchemes,
+	isLegacyPeppolScheme,
 	type PeppolIdentifierSchemes,
 	type PreferredAddress,
 	type TaxScheme,
@@ -43,11 +44,18 @@ export {
 	PEPPOL_PARTICIPANT_SCHEMES,
 	type PeppolParticipantScheme,
 } from "./identifiers";
+export { PEPPOL_COUNTRIES, type PeppolCountry } from "./schemes";
 export {
-	getPeppolCountryScheme,
-	PEPPOL_COUNTRY_SCHEMES,
-	type PeppolCountryScheme,
-} from "./schemes";
+	listPeppolLookupCandidates,
+	listPeppolParticipantCandidates,
+	type PeppolParticipantCandidate,
+	prefixVatNumber,
+} from "./candidates";
+export {
+	lookupPeppolReachability,
+	type PeppolReachability,
+	type PeppolReachabilityProbe,
+} from "./reachability";
 export {
 	buildCanonicalParticipantId,
 	buildSmlHostname,

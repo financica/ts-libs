@@ -70,20 +70,61 @@ friends. A German Leitweg-ID (`0204`), a GEBA (`0246`), and any scheme not in
 `PEPPOL_PARTICIPANT_SCHEMES` keep their value verbatim, so a scheme added to the
 code list next year fails safe.
 
-## EAS schemes by country
+## Participant candidates and reachability
+
+Which participant ids to try for a business comes from its country's profile:
+the preferred address, then the company scheme (from the company number, or
+read out of the VAT number where the profile places it), then the VAT scheme,
+with legacy schemes last. A Belgian business is tried under `0208` (the
+enterprise number Belgium mandates) before `9925` (VAT, `legacy: true`).
 
 ```ts
 import {
-	getPeppolCountryScheme,
-	PEPPOL_COUNTRY_SCHEMES,
-} from "@financica/peppol/schemes";
+	listPeppolLookupCandidates,
+	listPeppolParticipantCandidates,
+	prefixVatNumber,
+} from "@financica/peppol/candidates";
 
-getPeppolCountryScheme("DE"); // → { country: "DE", scheme: "9930", example: "DE123456789" }
+listPeppolParticipantCandidates({ vatNumber: "BE0206582284" });
+// → [{ scheme: "0208", value: "0206582284", legacy: false },
+//    { scheme: "9925", value: "BE0206582284", legacy: true }]
+listPeppolParticipantCandidates({ vatNumber: "FR40303265045" });
+// → 0225:303265045, 0002:303265045, 9957:FR40303265045
+listPeppolLookupCandidates("0206582284", "BE"); // a typed identifier: same two
+prefixVatNumber("0206582284", "BE"); // → "BE0206582284" (Greece: "EL…")
 ```
 
+`listPeppolLookupCandidates` reads what a user types: a participant id
+(`0208:…`, optionally `iso6523-actorid-upis::`-prefixed) as-is, otherwise the
+number as a VAT number and, at the country's company-number length, as a
+company number. `lookupPeppolReachability` (main entry, Node-only) probes
+every candidate in parallel and answers with the first registered one, else
+the first failed one, else the first, with each probe's own status:
+
+```ts
+import { lookupPeppolReachability } from "@financica/peppol";
+
+const reachability = await lookupPeppolReachability({
+	identifier: "0206582284",
+	country: "BE",
+});
+// reachability?.answer: { status, participantId, legacy, name, countryCode, … }
+// reachability?.probes: one entry per candidate, in priority order
+```
+
+## Countries
+
+```ts
+import { PEPPOL_COUNTRIES } from "@financica/peppol/schemes";
+// → [{ country: "AT", example: "ATU12345678" }, …]
+```
+
+The countries a lookup addresses, each with an example identifier for a
+picker and an input placeholder.
+
 `@financica/peppol/schemes`, `@financica/peppol/document-types`,
-`@financica/peppol/countries` and `@financica/peppol/identifiers` are free of
-Node built-ins, so they are safe to
+`@financica/peppol/countries`, `@financica/peppol/identifiers` and
+`@financica/peppol/candidates` are free of Node built-ins, so they are safe to
 import in a browser bundle (e.g. to build a country dropdown or label document
 types). The main entry pulls in the Node-only lookups.
 
@@ -113,12 +154,15 @@ getCountryEInvoicingProfile("NO");
 // → { network: "peppol", companyIdentifierScheme: "0192", vatIdentifierScheme: null, … }
 ```
 
-A test pins these profiles to the addressing table in `./schemes` so the two
-views cannot drift.
+Each profile also places the company number inside the VAT number
+(`companyNumberInVat`: a Belgian VAT core is the enterprise number, a French
+one a two-digit key then the SIREN) and lists its `legacySchemes`, looked up
+but never registered (Belgium: `9925`); `isLegacyPeppolScheme` asks across all
+profiles.
 
 To resolve the participant identifier schemes for any Peppol country, using the
-profile when there is one and falling back to the VAT-based addressing scheme
-otherwise, use `getPeppolIdentifierSchemes`:
+profile when there is one and falling back to the country's VAT scheme on the
+EAS code list otherwise, use `getPeppolIdentifierSchemes`:
 
 ```ts
 import { getPeppolIdentifierSchemes } from "@financica/peppol/countries";
