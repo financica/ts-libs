@@ -135,11 +135,11 @@ describe("buildUblInvoiceDocument", () => {
 		expect(doc.seller.companyId).toEqual({ value: "0800279001", scheme: "0208" });
 		expect(doc.buyer.name).toBe("Test Customer");
 		expect(doc.buyer.vatId).toBe("BE0733756597");
-		// The VAT-only customer must still get a routable Peppol endpoint: the
-		// Belgian VAT maps to EAS scheme 9925.
+		// The VAT-only customer must still get a routable Peppol endpoint: a
+		// Belgian VAT number gives the enterprise number under 0208.
 		expect(doc.buyer.endpoint).toEqual({
-			scheme: "9925",
-			value: "BE0733756597",
+			scheme: "0208",
+			value: "0733756597",
 		});
 	});
 

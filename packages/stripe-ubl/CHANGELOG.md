@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.1.4
+
+### Changed
+
+- Requires `@financica/ubl` `^0.26.0`: a VAT-only Belgian customer is addressed at its enterprise number (`0208`), a French one at `0225`, a German one at `0246`.
+
 ## 6.1.3
 
 ### Changed
