@@ -52,27 +52,45 @@ export const prefixVatNumber = (
 };
 
 /**
- * A company number without separators or a leading copy of its country's VAT
- * prefix (`BE0793.904.121` in BE → `0793904121`).
+ * A company number as its country's company scheme writes it: separators
+ * dropped where the scheme's structure has none (`normalizeParticipantValue`)
+ * and a leading copy of the country's VAT prefix removed (`BE0793.904.121` in
+ * BE → `0793904121`). A country without a company scheme keeps the number as
+ * typed, trimmed (German Handelsregister numbers carry spaces).
  */
 export const normalizeCompanyNumber = (
 	companyNumber: string,
 	country: string | null | undefined,
 ): string => {
-	const compact = compactIdentifier(companyNumber);
+	const scheme = getPeppolIdentifierSchemes(country)?.companyIdentifierScheme;
+	const value = scheme
+		? normalizeParticipantValue(scheme, companyNumber)
+		: companyNumber.trim();
 	const prefix = country ? vatPrefixForCountry(country) : null;
-	return prefix && compact.startsWith(prefix) && /^\d/.test(compact.slice(2))
-		? compact.slice(2)
-		: compact;
+	return prefix &&
+		value.toUpperCase().startsWith(prefix) &&
+		/^\d/.test(value.slice(2))
+		? value.slice(2)
+		: value;
 };
 
-/** The company number inside a prefixed VAT number, where the profile places it. */
-const companyNumberFromVat = (vatNumber: string, country: string): string | null => {
-	const profile = getCountryEInvoicingProfile(country);
+/**
+ * The company number inside a VAT number, where the country's profile places
+ * it (`companyNumberInVat`): `BE0206582284` → `0206582284`, `SE556677889901`
+ * → `5566778899`, `FR40303265045` → `303265045`. Null when the profile does
+ * not place it or the VAT number does not have that shape.
+ */
+export const companyNumberFromVatNumber = (
+	vatNumber: string,
+	country?: string | null,
+): string | null => {
+	const vat = compactIdentifier(prefixVatNumber(vatNumber, country) ?? "");
+	const owner = countryFromVatNumber(vat) ?? country;
+	const profile = getCountryEInvoicingProfile(owner);
 	const slot = profile?.companyNumberInVat;
 	const length = profile?.companyNumberLength;
 	if (!slot || !length) return null;
-	const core = vatNumber.slice(2);
+	const core = vat.slice(2);
 	const suffix = slot.suffix ?? "";
 	const value = core.slice(slot.offset, slot.offset + length);
 	return core.length === slot.offset + length + suffix.length &&
@@ -80,6 +98,25 @@ const companyNumberFromVat = (vatNumber: string, country: string): string | null
 		/^\d+$/.test(value)
 		? value
 		: null;
+};
+
+/**
+ * The VAT number a company number makes, where the VAT core is the company
+ * number plus a fixed suffix (`companyNumberInVat` at offset 0): Belgium
+ * `0206582284` → `BE0206582284`, Norway → `NO…MVA`, Sweden → `SE…01`, Denmark,
+ * Finland. Null elsewhere (a French VAT key is computed, not fixed) and for a
+ * number of the wrong length.
+ */
+export const vatNumberFromCompanyNumber = (
+	companyNumber: string,
+	country: string | null | undefined,
+): string | null => {
+	const profile = getCountryEInvoicingProfile(country);
+	const slot = profile?.companyNumberInVat;
+	const company = normalizeCompanyNumber(companyNumber, country);
+	if (!country || slot?.offset !== 0 || !/^\d+$/.test(company)) return null;
+	if (company.length !== profile?.companyNumberLength) return null;
+	return `${vatPrefixForCountry(country)}${company}${slot.suffix ?? ""}`;
 };
 
 /**
@@ -102,8 +139,7 @@ export const listPeppolParticipantCandidates = (input: {
 	const prefixedVat = prefixVatNumber(input.vatNumber, country);
 	const vatNumber = prefixedVat ? compactIdentifier(prefixedVat) : null;
 	const vatCountry = (vatNumber && countryFromVatNumber(vatNumber)) ?? country;
-	const derivedCompany =
-		vatNumber && vatCountry ? companyNumberFromVat(vatNumber, vatCountry) : null;
+	const derivedCompany = vatNumber ? companyNumberFromVatNumber(vatNumber) : null;
 
 	const rawCompany = input.companyNumber?.trim() || null;
 	const companyCountry = country ?? (rawCompany && countryFromVatNumber(rawCompany));

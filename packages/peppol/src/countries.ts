@@ -106,8 +106,10 @@ export interface CountryEInvoicingProfile {
 	/**
 	 * Schemes still looked up for this country's businesses but superseded for
 	 * addressing: a lookup probes them last and a sender registers none of
-	 * them. Belgium's `9925` (VAT) is voluntary; the enterprise number under
-	 * `0208` is the identifier Belgium mandates. Absent when there are none.
+	 * them. In Belgium a business is registered under its enterprise number
+	 * (`0208`), which senders can deliver to by default, and other ids such as
+	 * the VAT number (`9925`) are voluntary (einvoice.belgium.be, "What is a
+	 * Peppol ID?"). Absent when there are none.
 	 */
 	legacySchemes?: readonly string[];
 }

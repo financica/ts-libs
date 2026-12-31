@@ -51,11 +51,13 @@ export {
 } from "./identifiers";
 export { PEPPOL_COUNTRIES, type PeppolCountry } from "./schemes";
 export {
+	companyNumberFromVatNumber,
 	listPeppolLookupCandidates,
 	listPeppolParticipantCandidates,
 	normalizeCompanyNumber,
 	type PeppolParticipantCandidate,
 	prefixVatNumber,
+	vatNumberFromCompanyNumber,
 } from "./candidates";
 export {
 	lookupPeppolReachability,

@@ -76,13 +76,16 @@ Which participant ids to try for a business comes from its country's profile:
 the preferred address, then the company scheme (from the company number, or
 read out of the VAT number where the profile places it), then the VAT scheme,
 with legacy schemes last. A Belgian business is tried under `0208` (the
-enterprise number Belgium mandates) before `9925` (VAT, `legacy: true`).
+enterprise number, Belgium's default address) before `9925` (VAT, voluntary,
+`legacy: true`).
 
 ```ts
 import {
+	companyNumberFromVatNumber,
 	listPeppolLookupCandidates,
 	listPeppolParticipantCandidates,
 	prefixVatNumber,
+	vatNumberFromCompanyNumber,
 } from "@financica/peppol/candidates";
 
 listPeppolParticipantCandidates({ vatNumber: "BE0206582284" });
@@ -92,6 +95,8 @@ listPeppolParticipantCandidates({ vatNumber: "FR40303265045" });
 // → 0225:303265045, 0002:303265045, 9957:FR40303265045
 listPeppolLookupCandidates("0206582284", "BE"); // a typed identifier: same two
 prefixVatNumber("0206582284", "BE"); // → "BE0206582284" (Greece: "EL…")
+companyNumberFromVatNumber("SE556677889901"); // → "5566778899"
+vatNumberFromCompanyNumber("932122995", "NO"); // → "NO932122995MVA"
 ```
 
 `listPeppolLookupCandidates` reads what a user types: a participant id

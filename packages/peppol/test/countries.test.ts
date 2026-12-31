@@ -146,6 +146,14 @@ describe("getPeppolIdentifierSchemes", () => {
 		expect(getVatParticipantScheme("FI")).toBeNull();
 	});
 
+	it("resolves no removed or deprecated VAT scheme (code list v9.8)", () => {
+		// 9906 IT:VAT is removed; Italy's VAT number is IT:IVA 0211.
+		expect(getVatParticipantScheme("IT")).toBe("0211");
+		// 9909 NO:VAT is deprecated; Norway is addressed by org.nr under 0192.
+		expect(getVatParticipantScheme("NO")).toBeNull();
+		expect(getVatParticipantScheme("EU")).toBeNull();
+	});
+
 	it("carries the preferred address of a profiled country", () => {
 		expect(getPeppolIdentifierSchemes("fr")?.preferredAddress?.scheme).toBe("0225");
 		expect(getPeppolIdentifierSchemes("DE")).toEqual({

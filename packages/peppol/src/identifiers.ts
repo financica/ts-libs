@@ -55,9 +55,9 @@ export interface PeppolParticipantScheme {
  * VAT-based EAS schemes (`<CC>:VAT` in the code list). A VAT registration number
  * is a country prefix plus alphanumerics with no separator anywhere in the EU —
  * the code list leaves `structure` empty for most of them, so the rule is stated
- * here rather than copied. `0213` (FI:VAT) and `9955` (SE:VAT) were removed from
- * the code list; they are kept so values under them still normalize, and
- * {@link WITHDRAWN_VAT_SCHEMES} stops any country resolving to them.
+ * here rather than copied. Withdrawn and deprecated ones are kept so values
+ * under them still normalize; {@link WITHDRAWN_VAT_SCHEMES} stops any country
+ * resolving to them.
  */
 const VAT_SCHEMES: Record<string, string> = {
 	"0213": "FI:VAT",
@@ -233,11 +233,15 @@ export const vatPrefixForCountry = (country: string): string => {
 };
 
 /**
- * VAT schemes withdrawn from the EAS code list. They stay in {@link VAT_SCHEMES}
- * so an identifier already written under one still normalizes, but no country
- * resolves to them: BR-CL-25 rejects a document addressed under either.
+ * VAT schemes no country resolves to. Per the Peppol participant identifier
+ * schemes code list (v9.8, 2026-11-26), FI:VAT `0213` (removed 2024-12-31),
+ * IT:VAT `9906` (removed 2023-05-24) and SE:VAT `9955` (removed 2023-07-31)
+ * cannot be used on the network, and BR-CL-25 rejects a document addressed
+ * under them; NO:VAT `9909` and EU:VAT `9912` are deprecated, which the list
+ * says not to use for newly issued documents. They stay in {@link VAT_SCHEMES}
+ * so an identifier already written under one still normalizes.
  */
-const WITHDRAWN_VAT_SCHEMES = new Set(["0213", "9955"]);
+const WITHDRAWN_VAT_SCHEMES = new Set(["0213", "9906", "9909", "9912", "9955"]);
 
 const VAT_SCHEME_BY_COUNTRY: Record<string, string> = {
 	...Object.fromEntries(
@@ -245,8 +249,9 @@ const VAT_SCHEME_BY_COUNTRY: Record<string, string> = {
 			.filter(([scheme]) => !WITHDRAWN_VAT_SCHEMES.has(scheme))
 			.map(([scheme, schemeId]) => [schemeId.slice(0, 2), scheme]),
 	),
-	// Italian participants register their partita IVA under IT:IVA `0211`
-	// (`IT` + 11 digits), not under the code list's IT:VAT `9906`.
+	// Italy's VAT number (partita IVA) is addressed under IT:IVA `0211`, `IT`
+	// + 11 digits, the structure IT:VAT `9906` had before its removal (code
+	// list v9.8). Its schemeId is not `IT:VAT`, so it is named here.
 	IT: "0211",
 };
 

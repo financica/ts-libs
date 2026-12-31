@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+	companyNumberFromVatNumber,
 	listPeppolLookupCandidates,
 	listPeppolParticipantCandidates,
+	normalizeCompanyNumber,
 	prefixVatNumber,
+	vatNumberFromCompanyNumber,
 } from "../src/candidates";
 
 const ids = (candidates: { scheme: string; value: string }[]) =>
@@ -170,4 +173,48 @@ describe("listPeppolLookupCandidates", () => {
 			expect(listPeppolLookupCandidates("0123456749", country)).toEqual([]);
 		},
 	);
+});
+
+describe("companyNumberFromVatNumber / vatNumberFromCompanyNumber", () => {
+	it.each([
+		["BE0206582284", "0206582284"],
+		["SE556677889901", "5566778899"],
+		["NO932122995MVA", "932122995"],
+		["DK13585628", "13585628"],
+		["FI12345678", "12345678"],
+		["FR40303265045", "303265045"],
+	])("reads the company number in %s", (vat, company) => {
+		expect(companyNumberFromVatNumber(vat)).toBe(company);
+	});
+
+	it("needs the VAT number's exact shape", () => {
+		expect(companyNumberFromVatNumber("SE5566778899")).toBeNull();
+		expect(companyNumberFromVatNumber("NL123456789B01")).toBeNull();
+		expect(companyNumberFromVatNumber("0206582284", "BE")).toBe("0206582284");
+	});
+
+	it.each([
+		["0206.582.284", "BE", "BE0206582284"],
+		["932122995", "NO", "NO932122995MVA"],
+		["5566778899", "SE", "SE556677889901"],
+		["13585628", "DK", "DK13585628"],
+		["12345678", "FI", "FI12345678"],
+	])("makes the VAT number of %s in %s", (company, country, vat) => {
+		expect(vatNumberFromCompanyNumber(company, country)).toBe(vat);
+	});
+
+	it("makes none where the VAT number is not the company number plus a fixed part", () => {
+		// A French VAT key is computed from the SIREN.
+		expect(vatNumberFromCompanyNumber("303265045", "FR")).toBeNull();
+		expect(vatNumberFromCompanyNumber("12345678", "NL")).toBeNull();
+		expect(vatNumberFromCompanyNumber("02065822", "BE")).toBeNull();
+	});
+});
+
+describe("normalizeCompanyNumber", () => {
+	it("drops separators only where the company scheme has none", () => {
+		expect(normalizeCompanyNumber("BE 0793.904.121", "BE")).toBe("0793904121");
+		// Germany has no company scheme: a Handelsregister number keeps its form.
+		expect(normalizeCompanyNumber(" HRB 12345 B ", "DE")).toBe("HRB 12345 B");
+	});
 });

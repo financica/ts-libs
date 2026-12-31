@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0
+
+### Added
+
+- **`companyNumberFromVatNumber(vatNumber, country?)`** and **`vatNumberFromCompanyNumber(companyNumber, country)`**: the company number inside a VAT number and the VAT number a company number makes, from each profile's `companyNumberInVat` (Belgium, Norway, Sweden, Denmark and Finland both ways; France one way, its VAT key being computed).
+
+### Changed
+
+- **No country resolves to a removed or deprecated VAT scheme** (Peppol participant identifier schemes v9.8): IT:VAT `9906` (removed 2023-05-24), NO:VAT `9909` and EU:VAT `9912` (deprecated) join FI:VAT `0213` and SE:VAT `9955`. `getVatParticipantScheme("NO")` is null; Italy stays on IT:IVA `0211`.
+- **`normalizeCompanyNumber` drops separators only where the country's company scheme has none** (`normalizeParticipantValue`), and leaves a number from a country without a company scheme as typed: a German Handelsregister number keeps its spaces.
+
 ## 0.15.0
 
 ### Added
