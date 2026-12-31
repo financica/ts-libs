@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0
+
+### Changed
+
+- **A VAT-only buyer's `EndpointID` is the first participant id its country profile builds** (`listPeppolParticipantCandidates`), not its VAT scheme: a Belgian buyer is addressed at its enterprise number under `0208`, which Belgium tells senders they can deliver to by default, instead of the voluntary `9925`; a French buyer at `0225`, a German one at `0246`. An explicit endpoint, Peppol ID or GLN still comes first.
+- **`normalizeCompanyNumberForCountry` is `@financica/peppol`'s `normalizeCompanyNumber`** for every country: a leading VAT prefix is removed and separators dropped where the company scheme has none, so the CompanyID and the lookup read a company number the same way.
+- Requires `@financica/peppol` 0.16.
+
 ## 0.25.0
 
 ### Changed

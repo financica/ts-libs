@@ -5,23 +5,33 @@ const addressIn = (countryCode: string | null) =>
 	normalizeAddress({ country: countryCode }, null);
 
 describe("buildCustomerParty", () => {
-	it("routes a VAT-only customer via the country's VAT EAS scheme (BE → 9925)", () => {
+	it("routes a Belgian VAT-only customer to its enterprise number under 0208", () => {
 		const party = buildCustomerParty({
 			name: "Seven Camp",
 			address: addressIn("BE"),
 			countryCode: "BE",
 			vatNumber: "BE1006119434",
 		});
-		expect(party.endpoint).toEqual({ scheme: "9925", value: "BE1006119434" });
+		expect(party.endpoint).toEqual({ scheme: "0208", value: "1006119434" });
 	});
 
-	it("derives the VAT scheme from the number's own prefix when countryCode is absent", () => {
+	it("routes a VAT-only customer under its country's VAT scheme where that is the address", () => {
+		const party = buildCustomerParty({
+			name: "Acme BV",
+			address: addressIn("NL"),
+			countryCode: "NL",
+			vatNumber: "NL123456789B01",
+		});
+		expect(party.endpoint).toEqual({ scheme: "9944", value: "NL123456789B01" });
+	});
+
+	it("reads the country from the VAT number's prefix when countryCode is absent", () => {
 		const party = buildCustomerParty({
 			name: "Seven Camp",
 			address: addressIn(null),
 			vatNumber: "BE1006119434",
 		});
-		expect(party.endpoint).toEqual({ scheme: "9925", value: "BE1006119434" });
+		expect(party.endpoint).toEqual({ scheme: "0208", value: "1006119434" });
 	});
 
 	it("prefers an explicit Peppol ID over the VAT fallback", () => {

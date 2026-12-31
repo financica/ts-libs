@@ -1,5 +1,6 @@
 import {
 	listPeppolParticipantCandidates,
+	normalizeCompanyNumber,
 	prefixVatNumber,
 } from "@financica/peppol/candidates";
 import { getPeppolIdentifierSchemes } from "@financica/peppol/countries";
@@ -12,24 +13,19 @@ import {
 import type { UblCompanyId, UblEndpoint } from "../types";
 import { compact, normalizeString } from "./utils";
 
-const normalizeBelgianCompanyNumber = (value: string | null | undefined) => {
-	if (!value) return "";
-	// EAS 0208 (BE:EN) is 10 bare digits, so the printed dots are decoration.
-	return normalizeParticipantValue("0208", value).toUpperCase().replace(/^BE/, "");
-};
-
 /**
- * Strip whitespace/punctuation from a country-specific company number.
- * For Belgium, also strips an optional `BE` prefix.
+ * A company number as its country's company scheme writes it (separators
+ * dropped where the scheme has none, a leading VAT prefix removed), from
+ * `@financica/peppol`'s `normalizeCompanyNumber`. Without `countryCode`, a
+ * prefix the number carries names its country.
  */
 export const normalizeCompanyNumberForCountry = (
 	countryCode: string | null | undefined,
 	companyNumber: string | null | undefined,
 ) => {
-	if (!companyNumber) return "";
-	const upper = countryCode?.trim().toUpperCase() ?? "";
-	if (upper === "BE") return normalizeBelgianCompanyNumber(companyNumber);
-	return companyNumber.trim();
+	const value = companyNumber?.trim();
+	if (!value) return "";
+	return normalizeCompanyNumber(value, countryCode || countryFromVatNumber(value));
 };
 
 /**

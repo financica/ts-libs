@@ -1,6 +1,9 @@
-import { prefixVatNumber } from "@financica/peppol/candidates";
+import {
+	listPeppolParticipantCandidates,
+	prefixVatNumber,
+} from "@financica/peppol/candidates";
 import { type AddressInput, normalizeAddress } from "./address";
-import { buildCompanyId, parsePeppolEndpoint, resolveVatEndpoint } from "./identifiers";
+import { buildCompanyId, parsePeppolEndpoint } from "./identifiers";
 import type { UblAddress, UblEndpoint, UblParty } from "../types";
 import { compact, normalizeString } from "./utils";
 
@@ -97,13 +100,16 @@ export interface UblCustomer {
 /**
  * Convert a {@link UblCustomer} into the buyer party (`cac:AccountingCustomerParty`).
  *
- * The Peppol `EndpointID` (BT-49) — which routes the document — is resolved in
+ * The Peppol `EndpointID` (BT-49), which routes the document, is resolved in
  * priority order: an explicit `endpointOverride` (e.g. a confirmed-registered
- * identifier), then an explicit Peppol ID, then a GLN (scheme `0088`), then the
- * VAT number mapped to its country's VAT EAS scheme (e.g. BE → `9925`). That
- * last step matters because most data stores hold a customer's VAT without a
- * scheme, so without it a VAT-only customer would have no endpoint and the
- * document would be unroutable.
+ * identifier), then an explicit Peppol ID, then a GLN (scheme `0088`), then
+ * the first participant id the customer's country profile builds from its VAT
+ * and tax numbers (`listPeppolParticipantCandidates`): a Belgian VAT number
+ * gives the enterprise number under `0208`, the address Belgium tells senders
+ * they can deliver to by default (einvoice.belgium.be, "What is a Peppol
+ * ID?"), not the voluntary `9925`. That last step matters because most data
+ * stores hold a customer's VAT without a scheme, so without it a VAT-only
+ * customer would have no endpoint and the document would be unroutable.
  */
 export const buildCustomerParty = (
 	customer: UblCustomer,
@@ -117,7 +123,11 @@ export const buildCustomerParty = (
 		(customer.glnNumber
 			? { scheme: "0088", value: customer.glnNumber }
 			: undefined) ??
-		resolveVatEndpoint({ vatNumber: customer.vatNumber, countryCode });
+		listPeppolParticipantCandidates({
+			country: countryCode,
+			vatNumber: customer.vatNumber,
+			companyNumber: customer.taxNumber,
+		}).map(({ scheme, value }) => ({ scheme, value }))[0];
 
 	return compact({
 		endpoint,
