@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- `getSubmissionStatus()` returns an empty `statuses` list when the gateway answers 8026 "No Documents in an accepted or rejected state" to a presenter- or company-wide poll, or 8023 "No Documents Found" to any poll (TIS v5.3 section 2.5, Appendix B). It threw `CompaniesHouseGatewayError` before. 8026 on a poll by submission number still throws.
+- `CompaniesHouseGatewayError.rateLimited`: true for error 504 "Too many requests submitted" (TIS v5.3 sections 1.2.5 and 1.2.10, Appendix B).
+- README: the presenter-wide poll and acknowledgement loop TIS v5.3 expects, with the single-submission poll as the exception.
+
 ## 0.1.0
 
 Initial release.

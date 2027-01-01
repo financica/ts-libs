@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GovTalkMessage xsi:schemaLocation="http://www.govtalk.gov.uk/schemas/govtalk/govtalkheader http://xmlgw.companieshouse.gov.uk/v1-0/schema/Egov_ch.xsd" xmlns="http://www.govtalk.gov.uk/schemas/govtalk/govtalkheader" xmlns:dsig="http://www.w3.org/2000/09/xmldsig#" xmlns:gt="http://www.govtalk.gov.uk/schemas/govtalk/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" >
+  <EnvelopeVersion>1.0</EnvelopeVersion>
+  <Header>
+    <MessageDetails>
+      <Class>GetSubmissionStatus</Class>
+      <Qualifier>error</Qualifier>
+      <TransactionID>00000196A1B2C3D4</TransactionID>
+      <GatewayTimestamp>2027-01-01T21:20:05-00:00</GatewayTimestamp>
+    </MessageDetails>
+    <SenderDetails>
+      <IDAuthentication>
+        <SenderID></SenderID>
+        <Authentication>
+          <Method>CHMD5</Method>
+          <Value></Value>
+        </Authentication>
+      </IDAuthentication>
+    </SenderDetails>
+  </Header>
+  <GovTalkDetails>
+    <Keys/>
+	<GovTalkErrors>
+	  <Error>
+	    <RaisedBy>CH_XML_Gateway</RaisedBy>
+	    <Number>8026</Number>
+	    <Type>fatal</Type>
+	    <Text>No Documents in an accepted or rejected state</Text>
+	    <Location></Location>
+	  </Error>
+	</GovTalkErrors>
+  </GovTalkDetails>
+  <Body>
+  </Body>
+</GovTalkMessage>

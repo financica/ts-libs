@@ -271,6 +271,61 @@ describe("CompaniesHouseFilingClient", () => {
 		).rejects.toThrow(/still pending/);
 	});
 
+	it("reads 8026 on a presenter- or company-wide poll as nothing completed", async () => {
+		const noDocuments = fixture("status-no-documents.xml");
+		const { fetch } = answering(noDocuments, noDocuments);
+		const api = client(fetch);
+		expect(await api.getSubmissionStatus()).toMatchObject({
+			statuses: [],
+			response: noDocuments,
+		});
+		expect(
+			(await api.getSubmissionStatus({ companyNumber: "01234567" })).statuses,
+		).toEqual([]);
+	});
+
+	it("keeps 8026 an error on a poll by submission number", async () => {
+		const { fetch } = answering(fixture("status-no-documents.xml"));
+		await expect(
+			client(fetch).getSubmissionStatus({ submissionNumber: "00000A" }),
+		).rejects.toBeInstanceOf(CompaniesHouseGatewayError);
+	});
+
+	it("reads 8023 as no submission found, and waitForSubmission as unknown", async () => {
+		const notFound = fixture("status-no-documents.xml")
+			.replace("<Number>8026</Number>", "<Number>8023</Number>")
+			.replace(
+				"No Documents in an accepted or rejected state",
+				"No Documents Found",
+			);
+		const { fetch } = answering(notFound, notFound);
+		const api = client(fetch);
+		expect((await api.getSubmissionStatus()).statuses).toEqual([]);
+		expect(
+			await api.waitForSubmission("00000A", { intervalMs: 1 }),
+		).toBeUndefined();
+	});
+
+	it("flags 504 as rate limited, not as a result", async () => {
+		const { fetch } = answering(fixture("too-many-requests.xml"));
+		const error = await client(fetch)
+			.getSubmissionStatus({ submissionNumber: "00000A" })
+			.catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(CompaniesHouseGatewayError);
+		expect(error).toMatchObject({
+			rateLimited: true,
+			authenticationFailed: false,
+			errors: [
+				{
+					raisedBy: "CH_XML_Gateway",
+					number: 504,
+					type: "fatal",
+					text: "Too many requests submitted",
+				},
+			],
+		});
+	});
+
 	it("acknowledges a presenter-wide poll with StatusAck", async () => {
 		const { fetch, requests } = answering(
 			fixture("ch-example-reject-response.xml"),

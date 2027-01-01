@@ -86,6 +86,33 @@ export interface WaitOptions {
 	signal?: AbortSignal;
 }
 
+/**
+ * GovTalk error numbers with which the gateway answers a status poll that
+ * has nothing to report (TIS v5.3 Appendix B). Both describe an empty result
+ * of a request that was authenticated and read, not a refusal of it.
+ *
+ * - 8026 "No Documents in an accepted or rejected state": the presenter- or
+ *   company-wide poll (options 2 and 3 of section 2.5) found no completed
+ *   submission left to report, which is exactly what those options return.
+ *   A poll by submission number also reports pending and parked
+ *   submissions, so there 8026 would not mean "unknown" and stays an error.
+ * - 8023 "No Documents Found": nothing matched at all, the error-code form
+ *   of section 2.5's "No Transaction Found", whichever option was used.
+ */
+const NOTHING_TO_REPORT = { anyQuery: new Set([8023]), wide: new Set([8023, 8026]) };
+
+const isNothingToReport = (errors: GovTalkError[], query: StatusQuery): boolean => {
+	const codes =
+		query.submissionNumber === undefined
+			? NOTHING_TO_REPORT.wide
+			: NOTHING_TO_REPORT.anyQuery;
+	const blocking = errors.filter((error) => error.type !== "warning");
+	return (
+		blocking.length > 0 &&
+		blocking.every((error) => error.number !== undefined && codes.has(error.number))
+	);
+};
+
 const sleep = (ms: number, signal?: AbortSignal) =>
 	new Promise<void>((resolve, reject) => {
 		if (signal?.aborted) return reject(signal.reason);
@@ -209,16 +236,36 @@ export class CompaniesHouseFilingClient {
 		return receipt;
 	}
 
-	/** Ask for submission statuses (see `StatusQuery` for the three options). */
+	/**
+	 * Ask for submission statuses (see `StatusQuery` for the three options).
+	 * The gateway's "nothing to report" errors are an empty `statuses`, not a
+	 * refusal (see `NOTHING_TO_REPORT`); `response` is then the error reply.
+	 */
 	async getSubmissionStatus(
 		query: StatusQuery = {},
 		options: { signal?: AbortSignal } = {},
 	): Promise<StatusPollResult> {
 		const envelope = this.#envelope();
-		const parsed = await this.#post(
-			buildGetSubmissionStatus(envelope, query),
-			options.signal,
-		);
+		let parsed: GatewayResponse;
+		try {
+			parsed = await this.#post(
+				buildGetSubmissionStatus(envelope, query),
+				options.signal,
+			);
+		} catch (error) {
+			if (
+				error instanceof CompaniesHouseGatewayError &&
+				isNothingToReport(error.errors, query) &&
+				typeof error.details === "string"
+			) {
+				return {
+					statuses: [],
+					transactionId: envelope.transactionId,
+					response: error.details,
+				};
+			}
+			throw error;
+		}
 		return {
 			statuses: parseSubmissionStatuses(parsed),
 			transactionId: envelope.transactionId,

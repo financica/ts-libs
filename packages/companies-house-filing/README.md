@@ -69,11 +69,43 @@ accounts are then not delivered (TIS v5.3 section 2.6). `authenticationFailed`
 is true for error 502, which Companies House ties to wrong or unhashed
 presenter credentials.
 
-Polling by presenter (`getSubmissionStatus()`) or by company
-(`getSubmissionStatus({ companyNumber })`) returns only completed submissions,
-up to 20, and must be followed by `acknowledgeStatus()`, or the next poll
-repeats them. Polling one submission (`{ submissionNumber }`) needs no
-acknowledgement.
+`rateLimited` is true for error 504 "Too many requests submitted": the
+presenter sent sessions faster than the gateway takes them (TIS v5.3 sections
+1.2.5 and 1.2.10 state 2 per second; the test service has answered 504 to ten
+polls in ten seconds). Back off and retry later.
+
+### Polling for outcomes
+
+TIS v5.3 section 2.5 expects software to use the presenter-wide poll
+(`getSubmissionStatus()`): it returns only completed submissions (accepted or
+rejected), up to 20, and must be followed immediately by
+`acknowledgeStatus()`, or the next poll repeats them. A full page of 20 means
+more may be waiting: poll and acknowledge again. The company-wide poll
+(`{ companyNumber }`) works the same way for one company. A submission is
+reported by these polls once, so record it before acknowledging.
+
+```ts
+for (;;) {
+	const { statuses } = await gateway.getSubmissionStatus();
+	for (const status of statuses) record(status); // match by status.submissionNumber
+	if (statuses.length > 0) await gateway.acknowledgeStatus();
+	if (statuses.length < 20) break;
+}
+```
+
+Nothing completed is an empty `statuses`, not an error: the gateway answers
+8026 "No Documents in an accepted or rejected state" to a presenter- or
+company-wide poll with nothing to report, and 8023 "No Documents Found" when
+nothing matched (Appendix B). A poll by submission number still throws on
+8026, since that poll also reports pending submissions and 8026 would not
+mean the submission is unknown.
+
+Polling one submission (`{ submissionNumber }`, `waitForSubmission`) returns
+its current state, pending included, and needs no acknowledgement; the
+`PollInterval` of the receipt is guidance for this poll only. Use it
+sparingly, for a submission the presenter-wide poll has not reported for a
+long time: an empty result means the gateway does not know the number (or
+has dropped it, 90 days after completion).
 
 The builders (`buildAccountsSubmission`, `buildGetSubmissionStatus`,
 `buildStatusAck`) and parsers (`parseGatewayResponse`,
@@ -97,6 +129,8 @@ transport or keep an audit trail.
 | Company name: 3 to 160 characters of the gateway's character set                                                                 | `FormSubmission-v2-11.xsd` (`nameAddressString`)                                                                          |
 | Status codes `ACCEPT`, `REJECT`, `PENDING`, `PARKED`, `INTERNAL_FAILURE`; reject code, description, instance number              | `GetSubmissionStatus-v2-9.xsd`                                                                                            |
 | `StatusAck` after a presenter- or company-wide poll                                                                              | TIS v5.3 section 2.5.1                                                                                                    |
+| 8026 (presenter- or company-wide poll) and 8023 (any poll) are an empty status list                                              | TIS v5.3 section 2.5; Appendix B                                                                                          |
+| `rateLimited`: error 504 "Too many requests submitted"                                                                           | TIS v5.3 sections 1.2.5 and 1.2.10; Appendix B                                                                            |
 
 ## Not supported (refused, not guessed)
 
@@ -141,4 +175,6 @@ The XSDs under `test/fixtures/xsd/` and the example replies under
 `test/fixtures/responses/ch-example-*.xml` are Companies House publications,
 Crown copyright, reproduced under the Open Government Licence v3.0, unchanged.
 `acknowledgement.xml` is synthetic (no live acknowledgement has been captured
-yet).
+yet). `status-no-documents.xml` (8026) and `too-many-requests.xml` (504) carry
+the error numbers and texts the test service returned on 2027-01-01 in the
+recorded shape of `gateway-no-request.xml`; the full replies were not kept.

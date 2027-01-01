@@ -1,6 +1,6 @@
 {
 	"name": "@financica/companies-house-filing",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Companies House XML Gateway client for software filing of annual accounts: GovTalk envelopes with presenter authentication, iXBRL FormSubmission, submission status polling and typed rejections.",
 	"keywords": [
 		"accounts",

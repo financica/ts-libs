@@ -88,4 +88,15 @@ export class CompaniesHouseGatewayError extends CompaniesHouseFilingApiError {
 	get authenticationFailed(): boolean {
 		return this.errors.some((error) => error.number === 502);
 	}
+
+	/**
+	 * True when the gateway reported error 504 "Too many requests submitted"
+	 * (TIS v5.3 Appendix B): the presenter sent more sessions than the
+	 * gateway allows (sections 1.2.5 and 1.2.10 state 2 per second; the test
+	 * service has answered 504 to ten polls in ten seconds). Nothing was
+	 * processed; retry later, more slowly.
+	 */
+	get rateLimited(): boolean {
+		return this.errors.some((error) => error.number === 504);
+	}
 }
